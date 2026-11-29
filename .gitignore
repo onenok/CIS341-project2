@@ -32,3 +32,6 @@ artifacts/*
 /_*.ipynb
 runs/
 tmp/
+
+# Local agent logs
+.mistakes/
