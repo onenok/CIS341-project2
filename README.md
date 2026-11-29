@@ -27,6 +27,29 @@ project2/
 └── requirements/                          課程規格（md / pdf / 示意圖）
 ```
 
+### 關於 `.gitkeep`
+
+Git **只追蹤檔案，不追蹤資料夾**，所以空資料夾無法 commit、clone 下來也不會出現。
+本專案有幾個「資料夾要存在、但內容不進版控」的情況，用一個空的 `.gitkeep` 佔位：
+
+| 佔位檔 | 原因 |
+| --- | --- |
+| `data/photos/.gitkeep` | 相片可由 `data/sample.zip` 重建，1.29 MB 不值得進版控 |
+| `data/extra/.gitkeep` | 自選加分相片同樣不進版控，依規格改用 Drive 分享 |
+| `artifacts/.gitkeep` | 嵌入矩陣、Decider 答案屬產出物，重跑 notebook 即可再生 |
+| `assets/screenshots/.gitkeep` | 只為先建好資料夾給 Step 5 的截圖放，內容之後才補 |
+
+配合 `.gitignore` 的寫法（以相片為例）：
+
+```gitignore
+data/photos/*              # 資料夾裡的一切都忽略
+!data/photos/.gitkeep      # 但佔位檔例外，要進版控
+```
+
+少了 `.gitkeep`，`data/photos/*` 這條規則會讓資料夾整個消失，
+隊友 clone 後 `python tools/unpack_sample.py` 就沒有目標目錄可寫入。
+`.gitkeep` 本身是**空檔案**（0 bytes），名字只是社群慣例，Git 不認得它 —— 它就是個普通檔案。
+
 ## 環境
 
 **本專案使用 Python 3.12**（`>=3.12,<3.13`）。`.venv` 已用 3.12.10 建立，請不要改用其他版本，
