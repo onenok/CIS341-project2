@@ -29,8 +29,12 @@ project2/
 
 ## 環境
 
+**本專案使用 Python 3.12**（`>=3.12,<3.13`）。`.venv` 已用 3.12.10 建立，請不要改用其他版本，
+以免 CLIP / torch 的 wheel 對不上。若需要重建：
+
 ```powershell
-uv sync                            # 建立 .venv 並安裝依賴（torch 較大，第一次會久一點）
+uv venv --python 3.12              # 建立 .venv（Python 3.12）
+uv sync                            # 安裝依賴（torch 較大，第一次會久一點）
 python tools/unpack_sample.py      # data/sample.zip -> data/photos/（50 張）
 $env:PYTHONPATH = "src"
 uv run python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"

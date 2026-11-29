@@ -3,7 +3,7 @@ name = "cis341-project2"
 version = "0.1.0"
 description = "CIS341 Project 2 — searchable photo gallery (CLIP index + Gradio)"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "gradio>=5.0",
     "matplotlib>=3.8",
