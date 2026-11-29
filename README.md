@@ -16,7 +16,7 @@ project2/
 │   ├── index.py                           相片掃描 / ID / 索引存取
 │   ├── search.py                          餘弦相似度排序（CLIP 編碼待補）
 │   └── ui.py                              Gradio 介面（待補）
-├── tools/                                 一次性腳本
+├── tools/                                 一次性腳本（unpack_sample、sync_submission）
 ├── docs/                                  PLAN.md、分工表
 ├── data/
 │   ├── sample.zip                         Moodle 提供的 50 張相片
@@ -30,11 +30,13 @@ project2/
 ## 環境
 
 ```powershell
-uv sync                 # 建立 .venv 並安裝依賴（torch 較大，第一次會久一點）
+uv sync                            # 建立 .venv 並安裝依賴（torch 較大，第一次會久一點）
+python tools/unpack_sample.py      # data/sample.zip -> data/photos/（50 張）
+$env:PYTHONPATH = "src"
 uv run python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
 ```
 
-Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`。
+Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`；相片同樣用 `tools/unpack_sample.py` 解壓。
 
 ## 資料
 
