@@ -1,0 +1,17 @@
+# 統一行尾，避免組員機器（core.autocrlf=true）把整個 notebook 重寫成 CRLF，
+# 造成 diff 全文變動、PR 無法審閱。
+* text=auto
+
+*.ipynb   text eol=lf
+*.py      text eol=lf
+*.md      text eol=lf
+*.toml    text eol=lf
+*.json    text eol=lf
+*.txt     text eol=lf
+
+*.zip     binary
+*.pdf     binary
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.mp4     binary
