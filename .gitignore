@@ -28,7 +28,7 @@ artifacts/*
 !artifacts/.gitkeep
 
 # --- Local scratch ---
-_*.py
-_*.ipynb
+/_*.py
+/_*.ipynb
 runs/
 tmp/
