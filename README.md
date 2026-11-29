@@ -1,0 +1,76 @@
+# CIS341 Project 2 — Searchable Photo Gallery
+
+以小組形式建立的 CLIP 相片藝廊：用一段文字描述搜尋 50 張提供的相片，再加上自選的加分功能。
+
+- 課程規格：[requirements/CIS341-Project2-2627.zh-hant.md](requirements/CIS341-Project2-2627.zh-hant.md)（英文版同目錄）
+- 評分：Baseline 30 + Extras 50 + Presentation 20 = 100
+
+## 目錄結構
+
+```text
+project2/
+├── notebooks/gallery_dev.ipynb            開發用 notebook（輸出清空）
+├── submission/                            繳交用 notebook（保留輸出，由開發檔重新產生）
+├── src/gallery/                           可重用的 Python 模組
+│   ├── config.py                          路徑與常數
+│   ├── index.py                           相片掃描 / ID / 索引存取
+│   ├── search.py                          餘弦相似度排序（CLIP 編碼待補）
+│   └── ui.py                              Gradio 介面（待補）
+├── tools/                                 一次性腳本
+├── docs/                                  PLAN.md、分工表
+├── data/
+│   ├── sample.zip                         Moodle 提供的 50 張相片
+│   ├── photos/                            解壓後的相片（不進版控，可重建）
+│   └── extra/                             自選新增相片（不進版控，走 Drive 分享）
+├── artifacts/                             嵌入矩陣、Decider 答案（不進版控）
+├── assets/screenshots/                    notebook 與簡報用的截圖
+└── requirements/                          課程規格（md / pdf / 示意圖）
+```
+
+## 環境
+
+```powershell
+uv sync                 # 建立 .venv 並安裝依賴（torch 較大，第一次會久一點）
+uv run python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
+```
+
+Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`。
+
+## 資料
+
+- `data/sample.zip` 來自 Moodle 的 Project 2 Submission Box，解壓到 `data/photos/`（50 張）。
+- 新增相片放 `data/extra/`，並依規格用 Google Drive / OneDrive 分享給講師，同時記錄來源。
+
+## 協作規則
+
+1. **main 只由組長（OneNok_HK）推送。** 組員不要直接 push main。
+2. 組員一律從最新 main 開分支，命名 `<名字>/<模組>`，例如 `shing/search`、`ken/tagging`：
+
+   ```powershell
+   git fetch origin
+   git checkout -b shing/search origin/main
+   git push -u origin shing/search
+   ```
+
+3. 完成一個可命名的範圍就開 PR 回 main，並在 PR 描述貼上「改了什麼 / 怎麼驗」。
+4. 不要用 fork。請組長把你們加為 collaborator 後直接在此 repo 開分支。
+5. **`.ipynb` 衝突幾乎無法手解**（base64 輸出、`execution_count`、cell id 都會對不上），所以：
+   - 一次只有一個人在改同一份 notebook；
+   - 大改動前先 `git pull --rebase`；
+   - 若真的衝突，以「重建該 cell」為準，不要硬解 JSON。
+6. 不要 commit 進 `data/photos/`、`data/extra/`、`artifacts/`（已在 `.gitignore`）。
+
+## 目前進度
+
+- [ ] Baseline Step 1 環境與藝廊
+- [ ] Baseline Step 2 預先計算嵌入
+- [ ] Baseline Step 3 `search()`
+- [ ] Baseline Step 4 Gradio 介面
+- [ ] Baseline Step 5 搜尋測試表
+- [ ] Extras（見 [docs/PLAN.md](docs/PLAN.md)）
+- [ ] 簡報
+
+## AI 使用揭露
+
+規格要求每個 baseline 步驟與每個加分項旁都要寫揭露，缺漏最多扣 25 分。填寫位置：`notebooks/gallery_dev.ipynb` 最後的 AI Disclosure 區塊，格式為
+`工作部分 / 我給 AI 的輸入 / AI 的輸出 / 我驗證了什麼 / 我的最終決定`。
