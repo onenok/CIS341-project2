@@ -31,16 +31,20 @@ def main() -> None:
     nb = json.loads(DEV.read_text(encoding="utf-8"))
     out = copy.deepcopy(nb)
 
-    if not any("繳交檔" in "".join(c["source"]) for c in out["cells"][:1]):
-        out["cells"].insert(
-            0,
-            {
-                "cell_type": "markdown",
-                "id": uuid.uuid4().hex[:8],
-                "metadata": {},
-                "source": BANNER.splitlines(keepends=True),
-            },
-        )
+    banner = None
+    if SUB.exists():
+        existing = json.loads(SUB.read_text(encoding="utf-8"))["cells"][:1]
+        if existing and "繳交檔" in "".join(existing[0]["source"]):
+            banner = existing[0]
+
+    if banner is None:
+        banner = {
+            "cell_type": "markdown",
+            "id": uuid.uuid4().hex[:8],
+            "metadata": {},
+            "source": BANNER.splitlines(keepends=True),
+        }
+    out["cells"].insert(0, banner)
 
     SUB.parent.mkdir(parents=True, exist_ok=True)
     SUB.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
