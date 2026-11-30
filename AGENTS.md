@@ -1,0 +1,111 @@
+# AGENTS.md — 給 AI agent 的工作守則
+
+本檔給任何在此 repo 工作的 AI agent（Copilot、Claude、Cursor、Codex 等）閱讀。
+人類請看 [README.md](README.md)。
+
+## 專案現況
+
+CIS341 Project 2：以 CLIP 做文字搜尋的相片藝廊，50 張樣本相片 + 自選加分項，
+最後交出 `submission/CIS341_Group06_Project_Gallery.ipynb`。
+
+- 評分：Baseline 30 + Extras 50 + Presentation 20
+- 第一次繳交：2026-12-13 23:59；簡報：2026-12-14
+- 組員三人，各自用不同電腦，**硬體配置不一致**
+
+## 硬性規則
+
+### 1. Python 版本固定 3.12
+
+`pyproject.toml` 寫 `requires-python = ">=3.12,<3.13"`。不要放寬。
+
+### 2. `pyproject.toml` 的 torch 維持 CPU 版
+
+```toml
+"torch>=2.2",
+```
+
+**不要**把它改成 CUDA 版或加上 `+cu126` 之類的 local version。原因：
+講師會在 Colab（已有自己的 CUDA torch）與沒 GPU 的機器上執行，
+`pyproject.toml` 一旦綁 CUDA wheel，那些環境會被迫下載 2.6 GB 而且可能裝失敗。
+
+### 3. 若發現 torch 與本機環境／配置不相容，改 notebook 的 cell 0.2
+
+這是本專案對 agent 的明確要求。**發現以下任一情況時，請在 notebook 載入 torch 的位置
+（`notebooks/gallery_dev.ipynb` 的 cell 0.2「依本機環境自動選擇 torch 後端」）
+額外加上適合你當前配置／環境的版本**：
+
+| 情況 | 該做的事 |
+| --- | --- |
+| 機器有 NVIDIA GPU，但 `torch.version.cuda is None`（裝到 CPU wheel） | 把 `CUDA_TORCH` / `CUDA_TORCHVISION` 換成與該機器驅動相符的 CUDA 版本，並在註解寫明理由 |
+| 裝了 CUDA 版但 `torch.cuda.is_available()` 為 False（驅動太舊） | 降級 `CUDA_*` 常數到較舊的 CUDA 索引（例如 cu121、cu118） |
+| 沒有 NVIDIA GPU（AMD／Intel 內顯、Mac） | `DEVICE` 保持 `cpu`；**不要**嘗試裝 CUDA 版 |
+| 在 Colab 上跑 | Colab 已附 CUDA 版 torch，直接沿用，不要 `pip install torch` |
+| `torch` 與 `torchvision` 版本不匹配（`operator torchvision::nms does not exist`） | 兩者一起換成同一個 CUDA tag 的成對版本 |
+
+改動方式：
+
+1. 只改 cell 0.2 的常數區（`CUDA_WHEEL_INDEX`、`CUDA_TORCH`、`CUDA_TORCHVISION`），
+   或在該格下方加一個明確標註的覆寫區塊。
+2. **不要改 `pyproject.toml` 的 torch 約束**（見規則 2）。
+3. 在註解寫下「為什麼這個機器需要這個版本」，讓下一個人看得懂。
+4. 執行該格，確認印出的 `device` 與你的預期一致。
+5. 把結論同步寫進 `submission/` 的交付檔（重跑 `python tools/sync_submission.py`）。
+
+已驗證的對照（本專案組長的機器，GTX 1650 / 驅動 591.44）：
+
+```text
+CPU wheel : torch 2.15.0+cpu     + torchvision 0.29.2+cpu
+CUDA wheel: torch 2.14.1+cu126   + torchvision 0.29.1+cu126
+```
+
+CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換。
+
+### 4. notebook 是雙檔，不要手改交付檔
+
+- 改動一律在 `notebooks/gallery_dev.ipynb`（輸出保持清空）
+- 交付檔 `submission/CIS341_Group06_Project_Gallery.ipynb` 由
+  `python tools/sync_submission.py` 重新產生，**不要直接編輯**
+- 改完一定重跑同步，並確認 `git status` 只列出預期的檔案
+
+### 5. AI 使用揭露要填
+
+`submission/` 最底部的 Appendix A 每位組員各一張表。做完任何一部分，
+就在對應組員的表格補一列，欄位是
+`項次 / 工作部分 / 我使用的工具 / 我給 AI 的輸入 / AI 的輸出 / 我驗證了什麼 / 我的最終決定`。
+
+- 使用者要求「怎麼叫他做就怎麼寫、做了什麼就寫什麼」
+- **不要把 agent 做的驗證寫成使用者做的**。驗證是 agent 跑的，就標明是 agent 跑的
+- 沒做的部分誠實寫「尚未開始」，不要留空白也不要編造
+
+## 常用指令
+
+```powershell
+# 環境（Python 3.12，不用 uv）
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+
+# 相片
+python tools/unpack_sample.py
+
+# 同步交付檔
+python tools/sync_submission.py
+
+# 驗證
+python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應為 50
+python -m pip check                                                             # 應無衝突
+```
+
+## Git 規則
+
+- `main` 只由組長推送；組員開 `<名字>/<模組>` 分支後開 PR
+- commit message 用 Conventional Commits，body 寫「為什麼」與可量測數字
+- 用 `git add -- <明確路徑>`，不要 `git add -A`
+- `.ipynb` 幾乎無法解衝突：同一時間只讓一個人改同一份 notebook
+
+## 不要做的事
+
+- 不要 `git add` 進 `data/photos/`、`data/extra/`、`artifacts/`（已在 `.gitignore`）
+- 不要改 `.gitattributes` 的行尾設定
+- 不要在 notebook 裡留下測試用的絕對路徑
+- 不要把 CLIP 權重或嵌入矩陣 commit 進 repo

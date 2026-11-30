@@ -89,6 +89,27 @@ python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_
 # 應印出 True 與你的 GPU 名稱
 ```
 
+### notebook 會自動判斷該用哪個 torch
+
+不用自己記得上面的指令 —— notebook 的 **cell 0.2「依本機環境自動選擇 torch 後端」**
+會在每次執行時偵測並印出結論：
+
+| 偵測結果 | 訊息 |
+| --- | --- |
+| 有 GPU，且 torch 是 CUDA 版 | `狀態 : GPU 可用 → <你的 GPU>` |
+| 有 GPU，但 torch 是 CPU 版 | 印出該裝哪一組 wheel 的完整 `pip install` 指令 |
+| 裝了 CUDA 版但看不到 GPU | 印出驅動可能太舊的提示與替代指令 |
+| 沒有 GPU | `狀態 : 使用 CPU` |
+
+那一格裡的常數就是「該載入哪個版本」的答案，隊友換機器時只要看輸出照抄即可：
+
+```python
+CUDA_WHEEL_INDEX = "https://download.pytorch.org/whl/cu126"
+CUDA_TORCH = "torch==2.14.1+cu126"
+CUDA_TORCHVISION = "torchvision==0.29.1+cu126"
+AUTO_INSTALL_CUDA = False   # 改成 True 就會自動執行上面的 pip 指令
+```
+
 注意 CUDA 索引上沒有 `2.15.0`，所以 CPU 版的 `2.15.0` 要降到 `2.14.1+cu126` ——
 `torch` 與 `torchvision` 必須成對，只換一個會出現 `operator torchvision::nms does not exist`。
 
@@ -156,6 +177,9 @@ numpy           2.5.5
    - 大改動前先 `git pull --rebase`；
    - 若真的衝突，以「重建該 cell」為準，不要硬解 JSON。
 6. 不要 commit 進 `data/photos/`、`data/extra/`、`artifacts/`（已在 `.gitignore`）。
+7. **用 AI agent 協助時，請先讓它讀 [AGENTS.md](AGENTS.md)。** 裡面寫了 torch 版本、
+   notebook 雙檔、AI 揭露等必守規則。`.github/copilot-instructions.md` 是給 VS Code
+   內建 Copilot 的自動入口，內容指向同一份。
 
 ## 目前進度
 
