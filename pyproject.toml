@@ -9,7 +9,7 @@ description = "CIS341 Project 2 — searchable photo gallery (CLIP index + Gradi
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "gradio>=5.0",
+    "gradio>=5.0,<6",
     "matplotlib>=3.8",
     "numpy>=1.26",
     "pillow>=10.0",

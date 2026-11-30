@@ -68,6 +68,53 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
 
 Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`；相片同樣用 `tools/unpack_sample.py` 解壓。
 
+### 三台電腦配置不同時怎麼辦
+
+三個人（以及講師的 Colab）的機器不一樣，但**這個專案不需要一致的 GPU**，理由如下：
+
+| 項目 | 會不會因機器不同而改變結果 | 說明 |
+| --- | --- | --- |
+| `torch` 是 CPU 版還是 CUDA 版 | **不會改變結果**，只影響速度 | PyPI 上的 Windows `torch` 預設就是 CPU 版（`+cpu`）。三人照 `pip install -e .` 裝，拿到的是一樣的 CPU 版 |
+| 有沒有 NVIDIA GPU | 不影響 | 50 張相片用 `ViT-B/32` 在 CPU 上編碼約 10–20 秒，不需要 GPU |
+| 同一模型、同一前處理 | 結果一致（浮點誤差約 1e-6） | CPU 與 GPU 的浮點運算次序不同，數值會差一點點，但不會改變 Top-5 排序 |
+| 嵌入向量檔（`artifacts/`） | **不進版控** | 每人各自重建，因此不存在「你算的檔案我用不了」的問題 |
+
+**結論：不要為 GPU 特別安裝 CUDA 版 torch。** 預設的 CPU 版在三人機器上完全一致，
+也最不容易出錯。若某人真的想加速，可以在自己機器額外安裝，但**不要改 `pyproject.toml`**：
+
+```powershell
+# 選用，只影響速度；沒裝也能跑
+pip install --index-url https://download.pytorch.org/whl/cu126 torch torchvision
+```
+
+已驗證可用的版本（本機 CPU）：
+
+```text
+Python      3.12.10
+torch       2.15.0+cpu
+torchvision 0.29.2+cpu
+open-clip-torch 4.2.2
+gradio      5.50.0      # pyproject 釘在 >=5.0,<6
+matplotlib  3.11.2
+pillow      13.0.0
+numpy       2.5.5
+```
+
+`gradio` 刻意釘在 `<6`：網路上多數範例與 API 說明是 5.x，升到 6 會有 breaking change。
+
+兩個跨機器要注意的細節：
+
+1. **第一次執行 Step 2 會下載 CLIP 權重**（`ViT-B/32` 約 350 MB，存到 `~/.cache/huggingface`）。
+   需要網路；三人各自下載一次。
+2. **`open_clip.create_model_and_transforms` 回傳 3 個值**，第 3 個是 `preprocess_val`，不是 tokenizer。
+   分詞器要另外用 `open_clip.get_tokenizer('ViT-B/32')` 取得。
+
+```python
+import open_clip
+model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms("ViT-B/32")
+tokenizer = open_clip.get_tokenizer("ViT-B/32")
+```
+
 ## 資料
 
 - `data/sample.zip` 來自 Moodle 的 Project 2 Submission Box，解壓到 `data/photos/`（50 張）。
