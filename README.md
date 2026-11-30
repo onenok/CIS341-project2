@@ -74,46 +74,64 @@ Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`�
 
 | 項目 | 會不會因機器不同而改變結果 | 說明 |
 | --- | --- | --- |
-| `torch` 是 CPU 版還是 CUDA 版 | **不會改變結果**，只影響速度 | PyPI 上的 Windows `torch` 預設就是 CPU 版（`+cpu`）。三人照 `pip install -e .` 裝，拿到的是一樣的 CPU 版 |
-| 有沒有 NVIDIA GPU | 不影響 | 50 張相片用 `ViT-B/32` 在 CPU 上編碼約 10–20 秒，不需要 GPU |
-| 同一模型、同一前處理 | 結果一致（浮點誤差約 1e-6） | CPU 與 GPU 的浮點運算次序不同，數值會差一點點，但不會改變 Top-5 排序 |
+| `torch` 是 CPU 版還是 CUDA 版 | **不影響結果**，只影響速度 | CPU 版與 CUDA 版算出的向量差異約 1e-6，不改變 Top-5 排序 |
+| 有沒有 NVIDIA GPU | 只影響速度 | 50 張相片在 CPU 上 4.3 秒、GTX 1650 上 0.7 秒（實測 6.2 倍） |
+| 同一模型、同一前處理 | 結果一致 | 三人必須都用 `ViT-B/32` + `pretrained='openai'`，否則向量不可比 |
 | 嵌入向量檔（`artifacts/`） | **不進版控** | 每人各自重建，因此不存在「你算的檔案我用不了」的問題 |
 
-**結論：不要為 GPU 特別安裝 CUDA 版 torch。** 預設的 CPU 版在三人機器上完全一致，
-也最不容易出錯。若某人真的想加速，可以在自己機器額外安裝，但**不要改 `pyproject.toml`**：
+**`pyproject.toml` 只管 CPU 版**，這樣沒 GPU 的機器與講師的 Colab 都不會被拖累。
+有 NVIDIA GPU 的人在自己機器額外換成 CUDA 版即可，**不要改 `pyproject.toml`**：
 
 ```powershell
-# 選用，只影響速度；沒裝也能跑
-pip install --index-url https://download.pytorch.org/whl/cu126 torch torchvision
+# 有 NVIDIA GPU 才需要；版本要成對換，否則 import 會失敗
+pip install --index-url https://download.pytorch.org/whl/cu126 "torch==2.14.1+cu126" "torchvision==0.29.1+cu126"
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+# 應印出 True 與你的 GPU 名稱
 ```
 
-已驗證可用的版本（本機 CPU）：
+注意 CUDA 索引上沒有 `2.15.0`，所以 CPU 版的 `2.15.0` 要降到 `2.14.1+cu126` ——
+`torch` 與 `torchvision` 必須成對，只換一個會出現 `operator torchvision::nms does not exist`。
+
+已驗證可用的版本（本機，GTX 1650 / 驅動 591.44）：
 
 ```text
-Python      3.12.10
-torch       2.15.0+cpu
-torchvision 0.29.2+cpu
+Python          3.12.10
+torch           2.14.1+cu126
+torchvision     0.29.1+cu126
 open-clip-torch 4.2.2
-gradio      5.50.0      # pyproject 釘在 >=5.0,<6
-matplotlib  3.11.2
-pillow      13.0.0
-numpy       2.5.5
+gradio          5.50.0      # pyproject 釘在 >=5.0,<6
+matplotlib      3.11.2
+pillow          11.3.0
+numpy           2.5.5
 ```
 
 `gradio` 刻意釘在 `<6`：網路上多數範例與 API 說明是 5.x，升到 6 會有 breaking change。
 
-兩個跨機器要注意的細節：
+實測（50 張樣本相片、`ViT-B/32`、batch 16、已正規化）：
+
+| 裝置 | 編碼耗時 | 與 CPU 的最大向量差 |
+| --- | --- | --- |
+| CPU（i7 等級） | 4.32 s | — |
+| CUDA（GTX 1650） | 0.70 s | 2.3e-06 |
+
+三個跨機器要注意的細節：
 
 1. **第一次執行 Step 2 會下載 CLIP 權重**（`ViT-B/32` 約 350 MB，存到 `~/.cache/huggingface`）。
-   需要網路；三人各自下載一次。
+   需要網路；三人各自下載一次。Windows 會出現 symlink 警告，可以忽略，或設
+   `HF_HUB_DISABLE_SYMLINKS_WARNING=1`。
 2. **`open_clip.create_model_and_transforms` 回傳 3 個值**，第 3 個是 `preprocess_val`，不是 tokenizer。
    分詞器要另外用 `open_clip.get_tokenizer('ViT-B/32')` 取得。
 
-```python
-import open_clip
-model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms("ViT-B/32")
-tokenizer = open_clip.get_tokenizer("ViT-B/32")
-```
+   ```python
+   import open_clip
+   model, preprocess_train, preprocess_val = open_clip.create_model_and_transforms(
+       "ViT-B/32", pretrained="openai"
+   )
+   tokenizer = open_clip.get_tokenizer("ViT-B/32")
+   ```
+
+3. **`pretrained='openai'` 會出現 QuickGELU mismatch 警告**，這是 open_clip 的已知提示，
+   不影響結果，不要因此改成別的 tag（換 tag 會得到不同的向量空間）。
 
 ## 資料
 
