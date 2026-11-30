@@ -1,3 +1,7 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "cis341-project2"
 version = "0.1.0"
@@ -12,6 +16,9 @@ dependencies = [
     "torch>=2.2",
     "open-clip-torch>=2.24",
 ]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gallery"]
 
 [tool.ruff]
 extend-include = ["*.ipynb"]

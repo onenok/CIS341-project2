@@ -53,15 +53,18 @@ data/photos/*              # 資料夾裡的一切都忽略
 ## 環境
 
 **本專案使用 Python 3.12**（`>=3.12,<3.13`）。`.venv` 已用 3.12.10 建立，請不要改用其他版本，
-以免 CLIP / torch 的 wheel 對不上。若需要重建：
+以免 CLIP / torch 的 wheel 對不上。本專案**不使用 uv**，只用標準 `venv` + `pip`：
 
 ```powershell
-uv venv --python 3.12              # 建立 .venv（Python 3.12）
-uv sync                            # 安裝依賴（torch 較大，第一次會久一點）
-python tools/unpack_sample.py      # data/sample.zip -> data/photos/（50 張）
-$env:PYTHONPATH = "src"
-uv run python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
+python -m venv .venv                       # 建立 .venv（需 Python 3.12）
+.\.venv\Scripts\Activate.ps1               # 啟用
+pip install -e .                           # 安裝依賴（torch 較大，第一次會久一點）
+python tools/unpack_sample.py              # data/sample.zip -> data/photos/（50 張）
+python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
 ```
+
+`pip install -e .` 會同時把 `gallery` 以可編輯模式安裝，所以**不需要設 `PYTHONPATH`**。
+改了 `pyproject.toml` 的依賴後重跑一次 `pip install -e .` 即可。
 
 Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`；相片同樣用 `tools/unpack_sample.py` 解壓。
 
