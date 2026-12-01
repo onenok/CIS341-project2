@@ -1,7 +1,9 @@
-"""Cosine-similarity ranking.
+"""Cosine-similarity ranking and the lazy search entry point.
 
-Encoding (CLIP) is added in Baseline Step 2/3; the ranking maths lives here so
-the notebook and the app share one implementation.
+The maths lives here so the notebook and the Gradio app share one
+implementation. :class:`SearchEngine` owns the model and the matrix: it loads a
+saved index when one exists and rebuilds it from the photo folder when it does
+not, which is exactly what a fresh Colab session needs.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .config import CLIP_MODEL_NAME, EMBEDDING_DIM, INDEX_DIR
 from .index import Photo
 
 
@@ -26,10 +29,97 @@ def rank(
     photos: list[Photo],
     k: int = 5,
 ) -> list[tuple[Path, float]]:
-    """TODO(Step 3): return ``(path, score)`` pairs, best first.
+    """Return ``(path, score)`` pairs, best first.
 
-    Skeleton behaviour: normalises the query, takes the dot product with every
-    row of ``matrix`` and returns the top ``k``. ``k`` larger than the gallery
-    returns the whole gallery; an empty gallery returns ``[]``.
+    The query is normalised and dotted with every row of ``matrix``; rows are
+    assumed to line up with ``photos``. A ``k`` larger than the gallery returns
+    the whole gallery, and an empty gallery returns ``[]``.
     """
-    raise NotImplementedError("Implement in Baseline Step 3")
+    if not photos or k <= 0:
+        return []
+    scores = np.asarray(matrix, dtype=np.float32) @ normalize(query_vector)[0]
+    k = min(k, len(photos))
+    order = np.argsort(-scores, kind="stable")[:k]
+    return [(photos[int(i)].path, float(scores[int(i)])) for i in order]
+
+
+class SearchEngine:
+    """Text-to-photo search over an index that loads or rebuilds itself on demand."""
+
+    def __init__(
+        self,
+        model_name: str = CLIP_MODEL_NAME,
+        device: str | None = None,
+        index_dir: Path | None = None,
+        batch_size: int = 32,
+    ) -> None:
+        self.model_name = model_name
+        self.device = device
+        self.index_dir = INDEX_DIR if index_dir is None else index_dir
+        self.batch_size = batch_size
+        self._encoder: object | None = None
+        self._photos: list[Photo] = []
+        self._matrix = np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
+        self._ready = False
+
+    @property
+    def photos(self) -> list[Photo]:
+        """Return the photos in matrix order."""
+        return self._photos
+
+    @property
+    def matrix(self) -> np.ndarray:
+        """Return the embedding matrix, one normalised row per photo."""
+        return self._matrix
+
+    def encoder(self) -> object:
+        """Load the CLIP model on first use and keep it."""
+        if self._encoder is None:
+            from .embed import load_encoder
+
+            self._encoder = load_encoder(self.model_name, self.device)
+        return self._encoder
+
+    def build(self, photos: list[Photo] | None = None) -> int:
+        """Encode the gallery (or ``photos``) and return how many rows were built."""
+        from .index import build_index
+
+        self._photos, self._matrix = build_index(photos, self.encoder(), self.batch_size)
+        self._ready = True
+        return len(self._photos)
+
+    def save(self) -> Path:
+        """Persist the current matrix and manifest; return the matrix path."""
+        from .index import save_index
+
+        return save_index(self._photos, self._matrix, self.index_dir)
+
+    def load(self) -> bool:
+        """Load a previously saved index; return ``False`` when there is none."""
+        from .index import load_index
+
+        try:
+            self._photos, self._matrix = load_index(self.index_dir)
+        except (FileNotFoundError, OSError, ValueError):
+            return False
+        self._ready = True
+        return True
+
+    def ensure(self) -> int:
+        """Make the engine usable, rebuilding and saving the index if needed."""
+        if not self._ready:
+            if not self.load():
+                self.build()
+                self.save()
+        return len(self._photos)
+
+    def search(self, query: str, k: int = 5) -> list[tuple[Path, float]]:
+        """Return up to ``k`` ``(path, score)`` pairs for an English description."""
+        if not query or not query.strip():
+            return []
+        self.ensure()
+        if not self._photos:
+            return []
+        from .embed import encode_texts
+
+        return rank(encode_texts(self.encoder(), [query]), self._matrix, self._photos, k)
