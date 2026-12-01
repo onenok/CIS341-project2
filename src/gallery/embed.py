@@ -1,0 +1,96 @@
+"""CLIP loading and encoding, shared by the index builder and the search.
+
+Text and photos must go through the *same* weights, otherwise the vectors are
+not comparable, so one module owns both directions. Preprocessing uses the
+model's own transform: that is what makes a CPU run, a GPU run and a fresh
+Colab run agree to within floating-point noise.
+
+This module imports `torch` / `open_clip` lazily: importing `gallery` must stay
+cheap for code that only needs paths or the manifest.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from PIL import Image, ImageOps
+
+from .config import CLIP_MODEL_NAME
+
+#: open_clip spells the model with a dash; `config.CLIP_MODEL_NAME` uses OpenAI's slash.
+_OPEN_CLIP_NAMES = {"ViT-B/32": "ViT-B-32", "ViT-L/14": "ViT-L-14"}
+
+
+def open_clip_name(name: str = CLIP_MODEL_NAME) -> str:
+    """Map the project's model constant onto the `open_clip` model name."""
+    return _OPEN_CLIP_NAMES.get(name, name)
+
+
+@dataclass(frozen=True)
+class Encoder:
+    """A loaded CLIP model together with everything needed to feed it."""
+
+    model: Any
+    preprocess: Any
+    tokenizer: Any
+    device: str
+    name: str
+
+
+def pick_device(preferred: str | None = None) -> str:
+    """Return ``cuda`` when a GPU is usable, otherwise ``cpu``."""
+    import torch
+
+    if preferred:
+        return preferred
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def load_encoder(name: str = CLIP_MODEL_NAME, device: str | None = None) -> Encoder:
+    """Load the CLIP weights once; keep the returned encoder for every call."""
+    import open_clip
+
+    device = pick_device(device)
+    model_id = open_clip_name(name)
+    model, _, preprocess = open_clip.create_model_and_transforms(
+        model_id, pretrained="openai", device=device
+    )
+    model.eval()
+    tokenizer = open_clip.get_tokenizer(model_id)
+    return Encoder(model=model, preprocess=preprocess, tokenizer=tokenizer, device=device, name=name)
+
+
+def load_photo_image(path: Path) -> Image.Image:
+    """Open a photo, apply its EXIF orientation and return 8-bit RGB."""
+    with Image.open(path) as image:
+        upright = ImageOps.exif_transpose(image)
+        return upright.convert("RGB")
+
+
+def encode_images(encoder: Encoder, paths: list[Path], batch_size: int = 32) -> np.ndarray:
+    """Encode photos into one row per path, in the order given (not normalised)."""
+    import torch
+
+    rows: list[np.ndarray] = []
+    for start in range(0, len(paths), batch_size):
+        chunk = paths[start : start + batch_size]
+        tensor = torch.stack([encoder.preprocess(load_photo_image(p)) for p in chunk])
+        with torch.no_grad():
+            features = encoder.model.encode_image(tensor.to(encoder.device))
+        rows.append(features.float().cpu().numpy())
+    if not rows:
+        return np.zeros((0, 0), dtype=np.float32)
+    return np.concatenate(rows, axis=0).astype(np.float32)
+
+
+def encode_texts(encoder: Encoder, texts: list[str]) -> np.ndarray:
+    """Encode English descriptions into one row per text (not normalised)."""
+    import torch
+
+    tokens = encoder.tokenizer(list(texts)).to(encoder.device)
+    with torch.no_grad():
+        features = encoder.model.encode_text(tokens)
+    return features.float().cpu().numpy().astype(np.float32)
