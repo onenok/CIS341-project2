@@ -51,11 +51,30 @@ def scan_gallery(*folders: Path) -> list[Photo]:
     return photos
 
 
+def _manifest_entry(path: Path) -> str:
+    """Return the path relative to the repo, or absolute when the photo lives outside it.
+
+    Photos added by the extras part of the project may sit under `data/extra/` or
+    even in a folder outside the repo; `Path.relative_to` raises for those, so
+    store an absolute path instead and let :func:`load_manifest` resolve it.
+    """
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _manifest_path(entry: str) -> Path:
+    """Resolve a manifest entry back to a photo path (absolute entries stay absolute)."""
+    path = Path(entry)
+    return path if path.is_absolute() else (ROOT / path).resolve()
+
+
 def save_manifest(photos: list[Photo], out_dir: Path = INDEX_DIR) -> Path:
     """Write the ID -> path mapping next to the embedding matrix."""
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = out_dir / MANIFEST_FILE
-    payload = [{"id": p.photo_id, "path": p.path.relative_to(ROOT).as_posix()} for p in photos]
+    payload = [{"id": p.photo_id, "path": _manifest_entry(p.path)} for p in photos]
     manifest.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return manifest
 
@@ -63,7 +82,7 @@ def save_manifest(photos: list[Photo], out_dir: Path = INDEX_DIR) -> Path:
 def load_manifest(path: Path = INDEX_DIR / MANIFEST_FILE) -> list[Photo]:
     """Read the ID -> path mapping saved by :func:`save_manifest`."""
     entries = json.loads(path.read_text(encoding="utf-8"))
-    return [Photo(e["id"], (ROOT / e["path"]).resolve()) for e in entries]
+    return [Photo(e["id"], _manifest_path(e["path"])) for e in entries]
 
 
 def build_index(
