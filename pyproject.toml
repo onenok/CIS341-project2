@@ -12,6 +12,7 @@ dependencies = [
     "gradio>=5.0,<6",
     "matplotlib>=3.8",
     "numpy>=1.26",
+        "pandas>=2.0",
     "pillow>=10.0",
     "torch>=2.2",
     "open-clip-torch>=2.24",
