@@ -11,12 +11,15 @@
 project2/
 ├── notebooks/gallery_dev.ipynb            開發用 notebook（輸出清空）
 ├── submission/                            繳交用 notebook（保留輸出，由開發檔重新產生）
+├── dist/                                   產生的 ZIP 交付包（不進版控）
 ├── src/gallery/                           可重用的 Python 模組
 │   ├── config.py                          路徑與常數
 │   ├── index.py                           相片掃描 / ID / 索引存取
 │   ├── search.py                          餘弦相似度排序（CLIP 編碼待補）
-│   └── ui.py                              Gradio 介面（待補）
-├── tools/                                 一次性腳本（unpack_sample、sync_submission）
+│   ├── ui.py                              Gradio 介面（待補）
+│   ├── manual_label_review.py             本機 Gradio 人工標記審核工具
+│   └── disagreement_review.py            本機 Gradio 6.3.4 分歧說明工具
+├── tools/                                 一次性腳本（解壓、同步、Wikimedia 收集）
 ├── docs/                                  PLAN.md、分工表
 ├── data/
 │   ├── sample.zip                         Moodle 提供的 50 張相片
@@ -158,6 +161,50 @@ numpy           2.5.5
 
 - `data/sample.zip` 來自 Moodle 的 Project 2 Submission Box，解壓到 `data/photos/`（50 張）。
 - 新增相片放 `data/extra/`，並依規格用 Google Drive / OneDrive 分享給講師，同時記錄來源。
+- 若要將 notebook 與所需資料打包，ZIP 預定輸出至 `dist/CIS341_Group06_Project_Gallery.zip`；`submission/` 保留同步產生的 notebook。此 ZIP 不取代規格要求的 Drive / OneDrive 存取連結。
+- Wikimedia 候選工具預設只預覽；正式圖片會平放在 `data/extra/`，可能近似的圖片先放在 `data/extra/review/`，並記錄在 `data/extra/sources.csv`。
+
+### 人工標記審核
+
+在專案根目錄執行以下命令，會在本機開啟 Gradio 審核頁面：
+
+```powershell
+.\.venv\Scripts\python.exe -m gallery.manual_label_review
+```
+
+介面一次顯示一張圖片與 10 個標籤；每次選取會立即寫回 `artifacts/manual_labels_50.csv`，儲存值為 `y`／`n`／`u`。按「下一張未完成」會依 CSV 順序尋找未完成圖片並循環；「未標記」可清除誤選。此工具只綁定本機，不會呼叫 OpenRouter。
+
+### 6.3.4 分歧說明填寫
+
+```powershell
+.\.venv\Scripts\python.exe -m gallery.disagreement_review
+```
+
+介面一次顯示一列「人工 vs 模型」分歧（圖片置中，下方是標籤題目、判定標準與兩個判定結果，再下面是說明輸入框）。說明以 `(photo_id, tag)` 為鍵，立即寫回 `artifacts/tag_disagreement_notes.csv`，同一張相片的多個標籤互不覆蓋。說明留空的列視為未完成，「儲存並下一張」會循環到下一列未填的列。
+
+若重新看圖後承認原本標錯，在頁面下方展開「✏️ 修正這張的人工標籤」，即可當場改該相片的 10 個標籤並立即寫回 `artifacts/manual_labels_50.csv`；面板會即時顯示「目前人工與模型是否一致」。改完重跑 notebook 的 6.3.4，變成一致的列會自動從分歧清單消失；按「🔄 重新載入 CSV」可不必重啟工具就重新讀取。標籤是人工判定的依據，重跑 6.3.4／6.3.5 不會呼叫 OpenRouter，也不會使 Decider 快取失效。此工具只讀取 6.3.4 產生的 `tag_disagreements_50.csv`，不會呼叫 OpenRouter；重跑 6.3.4 只會覆寫分歧清單，不會動到已填的說明。
+
+### Wikimedia Commons 圖片收集
+
+工具以 37 個主題詞搜尋 Wikimedia Commons，檢查授權後合併為單一候選池。`--count` 是全域合格圖片目標，不會替每個主題設定張數上限；各主題數量只受搜尋結果與去重結果影響。先產生本機 HTML 縮圖審核頁，縮圖從 Wikimedia Commons 遠端載入，不會將原圖下載到專案：
+
+```powershell
+python tools/fetch_wikimedia.py --count 250 --html-report .\artifacts\wikimedia-preview.html
+```
+
+報告顯示預設候選與替補候選。若某張圖不符合主題或與其他候選過於相似，勾選「排除此候選」並匯出 Page ID 清單；把匯出的檔案放到 `artifacts\wikimedia-excluded-page-ids.txt`，再重跑預覽，工具會略過這些圖並從全域候選池補位：
+
+```powershell
+python tools/fetch_wikimedia.py --count 250 --exclude-file .\artifacts\wikimedia-excluded-page-ids.txt --html-report .\artifacts\wikimedia-preview.html
+```
+
+明確加上 `--download` 後，工具會持續找候選，直到 `data/extra/` 中全域共有 250 張合格圖片，或候選用盡。精確重複會略過，感知雜湊判定為近似的圖片會放進 `review/`，不計入 250 張。若有排除清單，下載時也要傳入同一份清單：
+
+```powershell
+python tools/fetch_wikimedia.py --count 250 --exclude-file .\artifacts\wikimedia-excluded-page-ids.txt --download
+```
+
+預覽會以原因統計未納入的檔案（例如不支援格式或授權欄位不足），不逐檔輸出大量訊息。搜尋結果仍可能與主題不符，HTML 縮圖頁可供人工審核；工具不會自動判斷視覺語意。測試單一主題詞時，可指定主題 key（例如 `nature:animals`）。候選圖片若與既有圖片疑似相似，會隔離至 `review/`，人工確認後將接受的圖片移到 `data/extra/` 第一層。`data/extra/` 與其清單不進 Git，需另行分享給組員及講師。
 
 ## 協作規則
 

@@ -26,6 +26,7 @@ data/extra/*
 # Rebuild with the notebook; paid Decider answers should be backed up to Drive.
 artifacts/*
 !artifacts/.gitkeep
+dist/
 
 # --- Local scratch ---
 /_*.py
@@ -35,3 +36,8 @@ tmp/
 
 # Local agent logs
 .mistakes/
+
+# Local secrets (never commit API keys)
+.env
+.env.*
+!.env.example
