@@ -13,9 +13,13 @@ from .index import (
     scan_gallery,
 )
 from .search import SearchEngine, normalize, rank
+from .albums import Album, find_album, group_albums, rename_album
+from .duplicates import DuplicateGroup, find_duplicates, similarity_matrix, suggest_keep
 
 __all__ = [
+    "Album",
     "CLIP_MODEL_NAME",
+    "DuplicateGroup",
     "EMBEDDING_DIM",
     "EMBEDDING_FILE",
     "PHOTO_DIR",
@@ -26,13 +30,19 @@ __all__ = [
     "build_index",
     "encode_images",
     "encode_texts",
+    "find_album",
+    "find_duplicates",
+    "group_albums",
     "load_encoder",
     "load_index",
     "load_manifest",
     "load_photo_image",
     "normalize",
     "rank",
+    "rename_album",
     "save_index",
     "save_manifest",
     "scan_gallery",
+    "similarity_matrix",
+    "suggest_keep",
 ]
