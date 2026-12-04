@@ -546,7 +546,9 @@ def main() -> None:
     demo = build_interface(
         artifacts / "tag_disagreements_50.csv",
         artifacts / "manual_labels_50.csv",
-        artifacts / "tag_disagreement_notes.csv",
+        # Notes live under data/ so the hand-written explanations are versioned: the
+        # artefacts folder is git-ignored and a fresh clone would lose them.
+        project_root / "data" / "annotations" / "tag_disagreement_notes.csv",
         project_root,
     )
     demo.launch(

@@ -1,0 +1,8 @@
+﻿photo_id,tag,manual,decider,probability,reason
+pexels-photo-19031636,建築／構造物,是,不確定,0.3718,"畫面下半部整片為石磚路面，由近景延伸至畫面上緣，是人物行走的承載面，
+位置上屬於構圖的一部分而非角落細節，因此我判「是」（符合 other built structure）。
+模型判「否」應是因為題目限定 structure 必須是 visible subject：
+路面在語意上容易被歸為背景地面，
+故機率只有 0.3718 而非接近 0。我維持「是」。"
+pexels-photo-19240445,建築／構造物,不確定,否,0.2301,
+pexels-photo-19031635,室內場景,否,不確定,0.3999,
