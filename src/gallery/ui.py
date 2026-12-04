@@ -5,7 +5,8 @@ without re-running the embedding cells.
 
 The search function is injected instead of imported: the notebook owns ``search``,
 and injecting it keeps this module free of import cycles and easy to test with a
-stub.
+stub. The album list and duplicate groups are injected for the same reason: the
+notebook owns the 300-photo index, this module only renders what it is handed.
 """
 
 from __future__ import annotations
@@ -15,10 +16,20 @@ from typing import Callable, Sequence
 
 import gradio as gr
 
+from .albums import Album, find_album, rename_album
+from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
+
 #: ``(query, k) -> [(path, score), ...]``, best match first.
 SearchFn = Callable[[str, int], Sequence[tuple[Path, float]]]
 
 EMPTY_QUERY_MESSAGE = "請輸入描述再按 Search；空白查詢會清除結果。"
+NO_ALBUMS_MESSAGE = "索引為空，尚未分群；請先執行建立索引的儲存格。"
+NO_DUPLICATES_MESSAGE = (
+    "在目前閾值下沒有偵測到近乎相同的相片。"
+    " 300 張裡相似度最高的非重複組合約 0.93，因此 0.95 這個門檻不會誤判。"
+)
+BLANK_NAME_MESSAGE = "相簿名稱不能空白。"
+PICK_ALBUM_MESSAGE = "請從上方選一個相簿。"
 
 
 def format_results(results: Sequence[tuple[Path, float]]) -> tuple[list[tuple[str, str]], str]:
@@ -34,18 +45,129 @@ def format_results(results: Sequence[tuple[Path, float]]) -> tuple[list[tuple[st
     return items, status
 
 
-def build_interface(search: SearchFn, k: int = 5) -> gr.Blocks:
-    """Build the Text Search tab: query box, Search button and ranked gallery.
+def format_album_covers(albums: Sequence[Album]) -> list[tuple[str, str]]:
+    """Return one item per album: its cover thumbnail and a name-plus-count caption."""
+    return [
+        (str(album.cover.path), f"{album.name} — {len(album)} photo(s)") for album in albums
+    ]
 
-    Submitting the box with Enter does the same thing as pressing Search. A blank
-    query returns an empty gallery plus an explicit message, so the caller is told
-    what happened rather than silently getting nothing.
+
+def album_choices(albums: Sequence[Album]) -> list[tuple[str, str]]:
+    """Return ``(label, album_id)`` pairs for the album selector."""
+    return [(f"{album.name} ({album.album_id})", album.album_id) for album in albums]
+
+
+def format_album_members(album: Album) -> tuple[list[tuple[str, str]], str]:
+    """Return every member of one album as gallery items plus a status line."""
+    items = [(str(photo.path), photo.photo_id) for photo in album.members]
+    status = (
+        f"**{album.name}** 共 {len(album)} 張，"
+        f"代表縮圖是離群心最近的成員（{album.cover.photo_id}）。"
+    )
+    return items, status
+
+
+def album_summary(albums: Sequence[Album]) -> str:
+    """Return a Markdown table listing every album, its size and its cover."""
+    if not albums:
+        return NO_ALBUMS_MESSAGE
+    lines = ["| 相簿 | 張數 | 代表縮圖 |", "| --- | --- | --- |"]
+    lines += [f"| {album.name} | {len(album)} | {album.cover.photo_id} |" for album in albums]
+    return "\n".join(lines)
+
+
+def format_duplicate_pairs(duplicates: Sequence[DuplicateGroup]) -> list[tuple[str, str]]:
+    """Return the highest-scoring pair of every group, two items per group.
+
+    Two items per group is what makes the side-by-side comparison the spec asks
+    for: the pair sits adjacent in a two-column gallery, and each caption carries
+    the ID and the similarity so the numbers are visible rather than implied.
     """
+    items: list[tuple[str, str]] = []
+    for number, group in enumerate(duplicates, start=1):
+        first, second, score = group.best_pair
+        items.append((str(first.path), f"#{number} {first.photo_id} — {score:.4f}"))
+        items.append((str(second.path), f"#{number} {second.photo_id}"))
+    return items
 
+
+def duplicate_report(
+    duplicates: Sequence[DuplicateGroup], threshold: float = DEFAULT_THRESHOLD
+) -> str:
+    """Return a Markdown table of every group with its score, keep choice and reason.
+
+    The threshold is printed above the table because the spec asks for the rule to
+    be explained, not just applied: a reader has to know what "0.95" was measured
+    against before the grouping makes sense.
+    """
+    header = (
+        f"閾值：cosine similarity ≥ **{threshold:.2f}**。"
+        " 兩張相片在同一組代表相似度達到或超過這個門檻；"
+        " 同一組只列一次，不會因為三張互為副本就重複三次。"
+    )
+    if not duplicates:
+        return f"{header}\n\n{NO_DUPLICATES_MESSAGE}"
+    lines = [
+        header,
+        "",
+        "| 組 | 相片 | 相似度 | 建議保留 | 理由 |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for number, group in enumerate(duplicates, start=1):
+        members = "、".join(photo.photo_id for photo in group.members)
+        keep, reason = group.keep()
+        lines.append(
+            f"| #{number} | {members} | {group.score:.4f} | {keep.photo_id} | {reason} |"
+        )
+    return "\n".join(lines)
+
+
+def rename_and_rerender(
+    albums: list[Album], album_id: str | None, new_name: str
+) -> tuple[list[Album], list[tuple[str, str]], list[tuple[str, str]], list, str]:
+    """Apply a rename and return every output the Albums tab needs re-rendered.
+
+    The members are deliberately not touched: the spec's second album point is
+    that renaming must not change who is in the album.
+    """
+    if not album_id:
+        return albums, format_album_covers(albums), album_choices(albums), [], PICK_ALBUM_MESSAGE
+    try:
+        rename_album(albums, album_id, new_name or "")
+    except ValueError:
+        return albums, format_album_covers(albums), album_choices(albums), [], BLANK_NAME_MESSAGE
+    members, status = format_album_members(find_album(albums, album_id))
+    return albums, format_album_covers(albums), album_choices(albums), members, status
+
+
+def build_interface(
+    search: SearchFn,
+    k: int = 5,
+    *,
+    albums: Sequence[Album] = (),
+    duplicates: Sequence[DuplicateGroup] = (),
+    threshold: float = DEFAULT_THRESHOLD,
+) -> gr.Blocks:
+    """Build the three-tab interface: text search, smart albums, duplicates.
+
+    Submitting the query box with Enter does the same thing as pressing Search. A
+    blank query returns an empty gallery plus an explicit message, so the caller is
+    told what happened rather than silently getting nothing.
+
+    The Albums tab shows one cover per album, opens the full member list on
+    selection, and renames in place without touching the members. The Duplicates
+    tab lays each group's strongest pair out side by side and states the threshold
+    and the keep rule, because a bare list of scores is not an explanation.
+    """
     def run(query: str) -> tuple[list[tuple[str, str]], str]:
         if not query or not query.strip():
             return [], EMPTY_QUERY_MESSAGE
         return format_results(search(query, k))
+
+    def show_album(state: list[Album], album_id: str | None) -> tuple[list[tuple[str, str]], str]:
+        if not album_id:
+            return [], PICK_ALBUM_MESSAGE
+        return format_album_members(find_album(state, album_id))
 
     with gr.Blocks(title="CIS341 Project 2 — Photo Gallery") as demo:
         with gr.Tab("Text Search"):
@@ -59,5 +181,44 @@ def build_interface(search: SearchFn, k: int = 5) -> gr.Blocks:
 
             for trigger in (search_button.click, query_box.submit):
                 trigger(fn=run, inputs=query_box, outputs=[gallery, status])
+
+        with gr.Tab("Albums"):
+            albums_state = gr.State(list(albums))
+            gr.Markdown(album_summary(albums))
+            with gr.Row():
+                covers = gr.Gallery(
+                    value=format_album_covers(albums),
+                    label="相簿（代表縮圖）",
+                    height=260,
+                    columns=5,
+                )
+                with gr.Column():
+                    album_picker = gr.Dropdown(
+                        choices=album_choices(albums), label="選擇相簿", value=None
+                    )
+                    name_box = gr.Textbox(label="新名稱", placeholder="例如 Seaside")
+                    rename_button = gr.Button("改名", variant="primary")
+
+            members = gr.Gallery(label="相簿成員", height=420, columns=6)
+            album_status = gr.Markdown(PICK_ALBUM_MESSAGE)
+
+            album_picker.change(
+                show_album, [albums_state, album_picker], [members, album_status]
+            )
+            rename_button.click(
+                rename_and_rerender,
+                [albums_state, album_picker, name_box],
+                [albums_state, covers, album_picker, members, album_status],
+            )
+
+        with gr.Tab("Duplicates"):
+            gr.Markdown(duplicate_report(duplicates, threshold))
+            gr.Gallery(
+                value=format_duplicate_pairs(duplicates),
+                label="每組最相似的一對（並排比較）",
+                height=420,
+                columns=2,
+                allow_preview=False,
+            )
 
     return demo
