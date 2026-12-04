@@ -63,11 +63,24 @@ def load_encoder(name: str = CLIP_MODEL_NAME, device: str | None = None) -> Enco
     return Encoder(model=model, preprocess=preprocess, tokenizer=tokenizer, device=device, name=name)
 
 
+def flatten_on_white(image: Image.Image) -> Image.Image:
+    """Return an 8-bit RGB image with any transparency composited onto white.
+
+    Transparent PNGs keep their own colour under alpha 0, so a plain
+    ``convert("RGB")`` turns black-on-transparent artwork into black-on-black.
+    """
+    if image.mode in ("RGBA", "LA", "P"):
+        rgba = image.convert("RGBA")
+        canvas = Image.new("RGB", rgba.size, (255, 255, 255))
+        canvas.paste(rgba, mask=rgba.getchannel("A"))
+        return canvas
+    return image.convert("RGB")
+
+
 def load_photo_image(path: Path) -> Image.Image:
     """Open a photo, apply its EXIF orientation and return 8-bit RGB."""
     with Image.open(path) as image:
-        upright = ImageOps.exif_transpose(image)
-        return upright.convert("RGB")
+        return flatten_on_white(ImageOps.exif_transpose(image))
 
 
 def encode_images(encoder: Encoder, paths: list[Path], batch_size: int = 32) -> np.ndarray:
