@@ -169,6 +169,16 @@ def build_interface(
             return [], PICK_ALBUM_MESSAGE
         return format_album_members(find_album(state, album_id))
 
+    def do_rename(
+        state: list[Album], album_id: str | None, new_name: str
+    ) -> tuple[list[Album], list[tuple[str, str]], gr.Dropdown, list, str]:
+        albums, covers, choices, members, status = rename_and_rerender(
+            state, album_id, new_name
+        )
+        # A raw list returned to a Dropdown updates its *value*; choices need an
+        # update object, otherwise Gradio raises a value/type error in the browser.
+        return albums, covers, gr.Dropdown(choices=choices, value=album_id), members, status
+
     with gr.Blocks(title="CIS341 Project 2 — Photo Gallery") as demo:
         with gr.Tab("Text Search"):
             with gr.Column():
@@ -185,19 +195,18 @@ def build_interface(
         with gr.Tab("Albums"):
             albums_state = gr.State(list(albums))
             gr.Markdown(album_summary(albums))
+            covers = gr.Gallery(
+                value=format_album_covers(albums),
+                label="相簿（代表縮圖）",
+                height=260,
+                columns=5,
+            )
             with gr.Row():
-                covers = gr.Gallery(
-                    value=format_album_covers(albums),
-                    label="相簿（代表縮圖）",
-                    height=260,
-                    columns=5,
+                album_picker = gr.Dropdown(
+                    choices=album_choices(albums), label="選擇相簿", value=None, scale=3
                 )
-                with gr.Column():
-                    album_picker = gr.Dropdown(
-                        choices=album_choices(albums), label="選擇相簿", value=None
-                    )
-                    name_box = gr.Textbox(label="新名稱", placeholder="例如 Seaside")
-                    rename_button = gr.Button("改名", variant="primary")
+                name_box = gr.Textbox(label="新名稱", placeholder="例如 Seaside", scale=3)
+                rename_button = gr.Button("改名", variant="primary", scale=1)
 
             members = gr.Gallery(label="相簿成員", height=420, columns=6)
             album_status = gr.Markdown(PICK_ALBUM_MESSAGE)
@@ -206,7 +215,7 @@ def build_interface(
                 show_album, [albums_state, album_picker], [members, album_status]
             )
             rename_button.click(
-                rename_and_rerender,
+                do_rename,
                 [albums_state, album_picker, name_box],
                 [albums_state, covers, album_picker, members, album_status],
             )
