@@ -36,6 +36,7 @@ class Album:
         return self.members[0]
 
     def __len__(self) -> int:
+        """Return how many photos the album holds."""
         return len(self.members)
 
 

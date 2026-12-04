@@ -188,7 +188,8 @@ def suggest_keep(first: Photo, second: Photo) -> tuple[Photo, str]:
         winner, loser, ws, ls = (first, second, sa, sb) if sa > sb else (second, first, sb, sa)
         reason = (
             f"same pixel count, but {winner.photo_id} is {ws / 1024:.0f} KB against"
-            f" {ls / 1024:.0f} KB for {loser.photo_id}; the heavier file survived compression better."
+            f" {ls / 1024:.0f} KB for {loser.photo_id};"
+            " the heavier file survived compression better."
         )
         return winner, reason
     winner, loser = first, second
