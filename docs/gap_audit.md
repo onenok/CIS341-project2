@@ -62,30 +62,27 @@
   **這一格必須由看過原圖的組員寫，AI 不代寫。**
 - **預估影響**：約 1 分。
 
-## 2. 附帶發現：Step 5（Cardo 負責）在 main 上仍是「待補」
+## 2. Step 5（Cardo 負責）— 已於 2026-12-04 22:4x 補齊
 
-- **現況**：`notebooks/gallery_dev.ipynb` 的 Step 5 章節 markdown 仍寫著
-  `⚠️ 待補：查詢 1（單一匹配）` 等 4 張截圖，以及兩段「非預期結果說明」的待補提示；
-  勾選清單裡「4 張截圖」「解釋每個非預期結果」兩項都還是未勾。
-- **這些內容其實存在**：Cardo 的 `cardo/gallery-allowed-paths` 分支（PR #5）有
-  - cell 18：4 張截圖（以 notebook attachment 內嵌，共約 5 MB base64）；
-  - cell 19–21：直接呼叫 `search()` 的對照輸出，以及 Query 1–8 的逐條說明
-    （單一匹配、多匹配、缺席主題三類）。
-- **為什麼沒進 main**：該分支基底是 `29a3cee`（29 格英文結構），
-  合併會把 main 現有的 6.1–6.6 與附錄 A 整段蓋掉；且該分支的 Step 4／5 是
-  硬寫在 notebook 裡的 Gradio 程式（`allowed_paths=["C:\\"]`）與手打 Markdown 表格，
-  比 main 現在的 `gallery.ui` ＋ 程式產生表格更舊。
-- **修法（三選一，需組員同意）**：
-  1. 由 Cardo 從**現行 main** 開新分支，只把上面三格的內容貼回 Step 5 對應位置；
-  2. 由本 agent 把 cell 18–21（含 attachments）機械式移植到 main 的 Step 5，
-     並在 commit message 與 Appendix A.3 註明內容來自 Cardo 的分支；
-  3. 只移植文字說明與截圖檔，程式對照改用 main 現有的 5.1 表格輸出。
-- **預估影響**：Step 5 5 分裡約 2–3 分。
+原本 main 上仍是「⚠️ 待補」的兩項，內容實際存在於 `cardo/gallery-allowed-paths`（PR #5）。
+該分支基底是 `29a3cee`（29 格英文結構），不能直接合併，因此改用移植：
+
+| 移植項目 | 處理方式 |
+| --- | --- |
+| 4 張截圖（查詢 1、3、5、8） | 以 notebook attachment 內嵌（原始 3.6 MB → 量化後約 1.1 MB），Colab 開檔不會破圖 |
+| 非預期結果說明 | 貼回他的四段文字，Query 5／6 的 ID 對齊 QuickGELU 修正後的實際輸出 |
+| A.3-5 揭露文字 | 換成他分支的新版，原文照搬（含原有拼字） |
+
+另修正一個事實錯誤：Query 5 的預期清單把 `19261795` 列為狗，實際上那是一隻山羊，
+已改為 `19225715`、`19225713`、`19332792` 三張真正的狗，可接受結果數由 1 修正為 3。
+
+截圖是 2026-12-03 擷取，早於 QuickGELU 修正，因此相似度小數與現行索引差約 0.003、
+個別名次有微調；已在 Step 5 的 markdown 如實註明，並以程式產生的表格為權威數字。
 
 ## 3. 建議執行順序
 
 1. 缺口 1＋2（同一處程式，一次做完）→ 需要改 `ui.py`、notebook 6.6 與 Step 4 的說明，
    並重跑 notebook。
-2. `Step 5` 待補內容（先問 Cardo 選哪一種修法）。
+2. ~~Step 5 待補內容~~ → 已於 2026-12-04 22:4x 移植完成。
 3. 缺口 3（需要組員看原圖後自己寫）。
 4. 全份重跑 → `python tools/sync_submission.py` → 兩份 validate → commit → push。
