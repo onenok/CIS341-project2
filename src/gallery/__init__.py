@@ -15,6 +15,7 @@ from .index import (
 from .search import SearchEngine, normalize, rank
 from .albums import Album, find_album, group_albums, rename_album
 from .duplicates import DuplicateGroup, find_duplicates, similarity_matrix, suggest_keep
+from .labels import assessment, has_labels, quality, quality_label, tags, uncertain_tags
 
 __all__ = [
     "Album",
@@ -27,17 +28,21 @@ __all__ = [
     "Encoder",
     "Photo",
     "SearchEngine",
+    "assessment",
     "build_index",
     "encode_images",
     "encode_texts",
     "find_album",
     "find_duplicates",
     "group_albums",
+    "has_labels",
     "load_encoder",
     "load_index",
     "load_manifest",
     "load_photo_image",
     "normalize",
+    "quality",
+    "quality_label",
     "rank",
     "rename_album",
     "save_index",
@@ -45,4 +50,6 @@ __all__ = [
     "scan_gallery",
     "similarity_matrix",
     "suggest_keep",
+    "tags",
+    "uncertain_tags",
 ]
