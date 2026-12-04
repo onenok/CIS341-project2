@@ -55,8 +55,12 @@ def load_encoder(name: str = CLIP_MODEL_NAME, device: str | None = None) -> Enco
 
     device = pick_device(device)
     model_id = open_clip_name(name)
+    # The "openai" weights were trained with QuickGELU, but open_clip's built-in
+    # ViT-B-32 config defaults to plain GELU. Without this flag the weights land on
+    # the wrong activation and every embedding drifts (measured: mean row cosine
+    # 0.9737 against the corrected encoder, and "a woman" changed its top hit).
     model, _, preprocess = open_clip.create_model_and_transforms(
-        model_id, pretrained="openai", device=device
+        model_id, pretrained="openai", device=device, force_quick_gelu=True
     )
     model.eval()
     tokenizer = open_clip.get_tokenizer(model_id)
