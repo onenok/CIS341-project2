@@ -16,6 +16,7 @@ from typing import Callable, Sequence
 
 import gradio as gr
 
+from . import labels
 from .albums import Album, find_album, rename_album
 from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
 
@@ -30,17 +31,23 @@ NO_DUPLICATES_MESSAGE = (
 )
 BLANK_NAME_MESSAGE = "相簿名稱不能空白。"
 PICK_ALBUM_MESSAGE = "請從上方選一個相簿。"
+#: Shown in a caption when the Decider cache holds no answer for that photo.
+UNRATED_LABEL = "Unrated"
 
 
 def format_results(results: Sequence[tuple[Path, float]]) -> tuple[list[tuple[str, str]], str]:
     """Turn ``(path, score)`` pairs into gallery items plus a status line.
 
-    Each gallery item is ``(image_path, caption)``; the caption shows the photo ID
-    and the similarity score, which Step 4 requires to be visible as numbers.
+    Each gallery item is ``(image_path, caption)``. The caption carries the photo ID,
+    the similarity score and the stored quality rating: Step 4 requires the ID and the
+    score to be visible, and the rating has to appear beside ordinary results rather
+    than only in the Extras section. A photo with no stored answer is labelled
+    ``Unrated`` instead of being hidden, so a missing cache is visible, not silent.
     """
-    items = [
-        (str(path), f"{path.stem} — similarity: {score:.4f}") for path, score in results
-    ]
+    items = []
+    for path, score in results:
+        rating = labels.quality_label(path.stem) or UNRATED_LABEL
+        items.append((str(path), f"{path.stem} — similarity: {score:.4f}｜{rating}"))
     status = f"Showing {len(items)} result(s)." if items else EMPTY_QUERY_MESSAGE
     return items, status
 

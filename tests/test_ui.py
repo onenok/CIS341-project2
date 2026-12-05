@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from gallery import labels
 from gallery.albums import group_albums
 from gallery.duplicates import find_duplicates
 from gallery.index import Photo
@@ -15,6 +16,7 @@ from gallery.ui import (
     NO_ALBUMS_MESSAGE,
     NO_DUPLICATES_MESSAGE,
     PICK_ALBUM_MESSAGE,
+    UNRATED_LABEL,
     album_choices,
     album_summary,
     duplicate_report,
@@ -32,13 +34,19 @@ def photos(count: int) -> list[Photo]:
 
 
 class FormatResultsTests(unittest.TestCase):
-    """Step 4's caption rule: the ID and the score must both be visible."""
+    """Step 4's caption rule: the ID, the score and the quality rating must be visible."""
 
     def test_scores_are_rendered_with_four_decimals(self) -> None:
         """A score is shown as text, not hidden in the widget."""
         items, status = format_results([(Path("a/b.jpeg"), 0.8333333)])
-        self.assertEqual(items, [("a\\b.jpeg", "b — similarity: 0.8333")])
+        self.assertEqual(items, [("a\\b.jpeg", "b — similarity: 0.8333｜Unrated")])
         self.assertIn("1 result", status)
+
+    def test_photos_without_a_stored_rating_say_unrated(self) -> None:
+        """A photo with no Decider answer is labelled, not silently omitted."""
+        labels.reset_cache()
+        items, _ = format_results([(Path("data/photos/definitely-not-cached.jpeg"), 0.5)])
+        self.assertTrue(items[0][1].endswith(f"｜{UNRATED_LABEL}"))
 
 
 class AlbumsTabTests(unittest.TestCase):
