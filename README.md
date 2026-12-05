@@ -5,13 +5,62 @@
 - 課程規格：[requirements/CIS341-Project2-2627.zh-hant.md](requirements/CIS341-Project2-2627.zh-hant.md)（英文版同目錄）
 - 評分：Baseline 30 + Extras 50 + Presentation 20 = 100
 
+## 如何執行
+
+全部在本機執行，**不需要 Google Colab**。評分只需要一個使用者介面：
+`submission/CIS341_Group06_Project_Gallery.ipynb` 的 Step 4（Text Search）。
+6.4 / 6.5 的 Albums 與 Duplicates 應該掛在同一個 `gr.Blocks` 上當 Tab，而不是另開一個 app
+——**這部分尚待整併**，見 [docs/TASKS.md](docs/TASKS.md) 的 C-00 優先順序表。
+
+### 1. 安裝（一次性，約 5 分鐘）
+
+需要 **Python 3.12**（`>=3.12,<3.13`）與 Git。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+python tools/unpack_sample.py                 # data/sample.zip -> data/photos/（50 張）
+```
+
+`pip install -e .` 會以可編輯模式安裝 `gallery`，所以**不必設 `PYTHONPATH`**。
+
+### 2. 只跑 Baseline（Step 1–5，30 分）
+
+```powershell
+python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應印 50
+```
+
+然後開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，**從第一格依序執行到 5.x**。
+Step 4 會啟動 Gradio 並印出一個本機網址（預設 `http://127.0.0.1:7860`），點開即可操作介面。
+
+### 3. 跑 Extras（6.x，需要另外兩份資料）
+
+6.x 需要 250 張額外相片與已存的 Decider 結果，兩者都不在版控內：
+
+| 資料 | 大小 | 取得方式 | 放到 |
+| --- | --- | --- | --- |
+| `extra.rar`（250 張相片） | 1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view) | 解壓到 `data/extra/` |
+| `artifacts/`（Decider 結果、標註、索引） | 3.3 MB | 同上 Drive 或向組員索取 | 整個放到 `artifacts/` |
+
+放好後從 6.1 繼續執行。**不需要 OpenRouter 金鑰**：6.3 會優先讀
+`artifacts/decider_results.json` 快取，只有快取不存在的相片才會真的呼叫 API
+（那一格預設 `RUN_DECIDER_SAMPLE = False`，不會外連）。
+
+### 4. 驗證
+
+```powershell
+python -m pytest -q                            # 應全部通過
+python -m pip check                            # 應無衝突
+```
+
 ## 目錄結構
 
 ```text
 project2/
 ├── notebooks/gallery_dev.ipynb            開發用 notebook（輸出清空）
 ├── submission/                            繳交用 notebook（保留輸出，由開發檔重新產生）
-├── dist/                                   產生的 ZIP 交付包（不進版控）
+├── dist/                                   產生的 ZIP 交付包（目前未使用，不進版控）
 ├── src/gallery/                           可重用的 Python 模組
 │   ├── config.py                          路徑與常數
 │   ├── index.py                           相片掃描 / ID / 索引存取
@@ -69,11 +118,12 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
 `pip install -e .` 會同時把 `gallery` 以可編輯模式安裝，所以**不需要設 `PYTHONPATH`**。
 改了 `pyproject.toml` 的依賴後重跑一次 `pip install -e .` 即可。
 
-Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`；相片同樣用 `tools/unpack_sample.py` 解壓。
+Colab 只是備援：notebook 的第 0.0 格會在偵測到 Colab 時自動 clone repo、安裝套件並解壓相片，
+本機執行時該格自動跳過。
 
 ### 三台電腦配置不同時怎麼辦
 
-三個人（以及講師的 Colab）的機器不一樣，但**這個專案不需要一致的 GPU**，理由如下：
+三個人（以及講師的電腦）的機器不一樣，但**這個專案不需要一致的 GPU**，理由如下：
 
 | 項目 | 會不會因機器不同而改變結果 | 說明 |
 | --- | --- | --- |
@@ -82,7 +132,7 @@ Colab 上的安裝指令寫在 notebook 的設定 cell，使用 `%pip install`�
 | 同一模型、同一前處理 | 結果一致 | 三人必須都用 `ViT-B/32` + `pretrained='openai'`，否則向量不可比 |
 | 嵌入向量檔（`artifacts/`） | **不進版控** | 每人各自重建，因此不存在「你算的檔案我用不了」的問題 |
 
-**`pyproject.toml` 只管 CPU 版**，這樣沒 GPU 的機器與講師的 Colab 都不會被拖累。
+**`pyproject.toml` 只管 CPU 版**，這樣沒 GPU 的機器不會被拖累。
 有 NVIDIA GPU 的人在自己機器額外換成 CUDA 版即可，**不要改 `pyproject.toml`**：
 
 ```powershell
@@ -160,8 +210,10 @@ numpy           2.5.5
 ## 資料
 
 - `data/sample.zip` 來自 Moodle 的 Project 2 Submission Box，解壓到 `data/photos/`（50 張）。
-- 新增相片放 `data/extra/`，並依規格用 Google Drive / OneDrive 分享給講師，同時記錄來源。
-- 若要將 notebook 與所需資料打包，ZIP 預定輸出至 `dist/CIS341_Group06_Project_Gallery.zip`；`submission/` 保留同步產生的 notebook。此 ZIP 不取代規格要求的 Drive / OneDrive 存取連結。
+- 新增相片放 `data/extra/`，依規格用 Google Drive 分享給講師，同時記錄來源：
+  - 相片本體：[`extra.rar`](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view)（1.06 GB，解壓後 250 張）
+  - 來源清單：`data/extra/sources.csv`（**在版控內**，可直接檢視）
+- 交付檔就是 `submission/CIS341_Group06_Project_Gallery.ipynb`；相片與 `artifacts/` 依上面的 Drive 連結取得，不另外打包 ZIP。
 - Wikimedia 候選工具預設只預覽；正式圖片會平放在 `data/extra/`，可能近似的圖片先放在 `data/extra/review/`，並記錄在 `data/extra/sources.csv`。
 
 ### 人工標記審核
