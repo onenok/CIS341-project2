@@ -104,64 +104,59 @@ FileNotFoundError: [Errno 2] No such file or directory: '/content/project2/artif
 
 ### 層級 1 — 讓 notebook 在 Colab 一鍵起來（**最高優先**）
 
-**新增 cell 0.0（放在 cell 2 的位置，取代被註解的 pip 行）**：
+**✅ 已於 2026-12-05 在分支 `colab-bootstrap` 實作並推送（commit `e13d391`）。**
+以下為實際落地的內容，共改 **3 處**，與下方草稿的差異已標明。
+
+**cell 2 由「被註解的 `%pip install`」改為 cell 0.0 bootstrap**（實際內容）：
 
 ```python
-# 0.0 環境準備：只在 Colab 執行；本機已用 pip install -e . 裝好，會直接跳過。
+# 0.0 Colab 一鍵準備（本機已用 pip install -e . 裝好，這格會自動跳過）。
+#
+# 用 Colab 的 GitHub 連結開啟本 notebook 時，/content 只有筆記本檔本身，
+# 沒有 src/、data/、tools/，所以下面三件事必須自動做，否則第 0.1 格會失敗。
 import subprocess
 import sys
 from pathlib import Path
 
-REPO_URL = "https://github.com/onenok/CIS341-project2.git"
 PROJECT = Path("/content/project2")
 
 if "google.colab" in sys.modules:
     if not PROJECT.exists():
         subprocess.run(
-            ["git", "-c", "core.autocrlf=false", "clone", "--depth", "1",
-             REPO_URL, str(PROJECT)],
+            ["git", "clone", "--depth", "1",
+             "https://github.com/onenok/CIS341-project2.git", str(PROJECT)],
             check=True,
         )
-    # 不裝 -e .，因為 pyproject.toml 限定 Python <3.13，而 Colab 目前是 3.13
-    get_ipython().run_line_magic(
-        "pip", "install -q 'gradio>=5.0,<6' open-clip-torch"
-    )
-    # unpack_sample.py 用 __file__ 定位 ROOT，從任何 cwd 呼叫都正確
-    subprocess.run(
-        [sys.executable, str(PROJECT / "tools" / "unpack_sample.py")], check=True
-    )
+    # 不執行 pip install -e .：pyproject.toml 限定 Python <3.13，Colab 目前是 3.13。
+    # 第 0.1 格會把 src/ 插進 sys.path，所以只缺這兩個套件。
+    get_ipython().run_line_magic("pip", "install -q 'gradio>=5.0,<6' open-clip-torch")
+    # unpack_sample.py 用 __file__ 定位專案根目錄，從任何 cwd 呼叫都正確。
+    subprocess.run([sys.executable, str(PROJECT / "tools" / "unpack_sample.py")], check=True)
+    print("Colab 環境準備完成：", PROJECT)
+else:
+    print("非 Colab 環境，略過第 0.0 格。")
 ```
 
-> `.gitattributes` 已把 `*.zip` 標成 `binary`（`git check-attr` 實測：`binary: set`、`text: unset`），
-> 所以 `data/sample.zip` **不會**被行尾轉換破壞，clone 後直接可用。
-> `-c core.autocrlf=false` 只是保險，避免其他文字檔在 Windows/Colab 間被改寫。
+> 與草稿的差異：移除了 `-c core.autocrlf=false`。理由是 `.gitattributes` 已把 `*.zip` 標成
+> `binary`（`git check-attr` 實測：`binary: set`、`text: unset`），`sample.zip` 不會被行尾轉換破壞，
+> 而 Colab 是 Linux、本來就不會做 CRLF 轉換。少一個參數就少一個要解釋的東西。
 
-**修改 cell 0.1**：
+**cell 3 的改動：只有一行**（實作後修正了原本的判斷）：
 
 ```python
-def find_project_root() -> Path:
-    """回傳專案根目錄（含 data/photos 的那一層）；Colab 上固定在 /content/project2。"""
-    if IN_COLAB:
-        candidate = Path("/content/project2")
-        if not candidate.is_dir():
-            raise FileNotFoundError(
-                "Colab 上找不到 /content/project2。請先執行第 0.0 格，"
-                "或手動把 repo 放到該路徑。"
-            )
-        return candidate
-    for candidate in [Path.cwd(), *Path.cwd().parents]:
-        if (candidate / "data" / "photos").is_dir():
-            return candidate
-    raise FileNotFoundError("找不到含 data/photos 的專案根目錄，請從 project2/ 內開啟本 notebook")
-
-
-ROOT = find_project_root()
-PHOTO_DIR = ROOT / "data" / "photos"
-ARTIFACT_DIR = ROOT / "artifacts"
-ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)   # ← 補 parents=True
+ARTIFACT_DIR.mkdir(exist_ok=True)                  # 改前
+ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)    # 改後
 ```
 
-**修改 cell 1 的說明**：改成「Colab：直接 Run All 即可，第 0.0 格會自動 clone、安裝與解壓」。
+**`find_project_root()` 沒有改。** 原本的草稿要在 Colab 分支加「路徑不存在就報錯」，
+但實測 clone 之後 `artifacts/` 一定存在（`data/.gitkeep`、`artifacts/.gitkeep` 都在版控內），
+所以那段防禦是多餘的改動。**不確定性越低越好，因此不改。**
+
+**cell 1 的說明改成**：
+
+> - **Colab**：選擇「執行階段 → 變更執行階段類型 → GPU」，然後從第一格依序執行。
+>   第 0.0 格會自動把 repo 複製到 `/content/project2`、安裝 `gradio` 與 `open-clip-torch`，
+>   並解壓 `data/sample.zip` 到 `data/photos/`，不需手動準備。
 
 **選項 A（不做影片 extra 時）**：Step 1–5 到此就能跑完（50 張）。
 **選項 B（要跑到 6.x）**：cell 0.0 需再加下載 `extra.rar` 並解壓到 `data/extra/`（1.06 GB，Colab 磁碟夠但要時間）。
@@ -284,12 +279,24 @@ https://colab.research.google.com/github/onenok/CIS341-project2/blob/main/submis
 
 ## 9. 待你決定
 
-1. 是否採用層級 1 的改法（新增 cell 0.0 + 修 cell 0.1 + 改 cell 1 說明）？
+1. ~~是否採用層級 1 的改法~~ → **已採用，在分支 `colab-bootstrap`（commit `e13d391`）**。
+   待你在 Colab 實測後合併進 `main`。
 2. 選項 A（只跑到 Step 5）還是選項 B（連 6.x 都要能在 Colab 跑）？
 3. Extra 2／3 的證據檔案（`artifacts/*.csv`、`decider_results.json`）
    是否要改放到 `data/annotations/` 納入版控，或改由 notebook 從 Drive 下載？
 4. 12/14 的演示要走本機還是 Colab？
-5. 是否改用 `submission/` 的連結（現在那條 404）？
+5. ~~是否改用 `submission/` 的連結~~ → **是**，見 §8。
+
+### 9.1 驗收步驟（分支測試用）
+
+```
+https://colab.research.google.com/github/onenok/CIS341-project2/blob/colab-bootstrap/submission/CIS341_Group06_Project_Gallery.ipynb
+```
+
+1. 開啟後，「執行階段 → 變更執行階段類型 → 選 GPU」
+2. 「執行階段 → 全部執行」
+3. 預期：第 0.0 格印出 `Colab 環境準備完成： /content/project2`，其後 Step 1 印出 50 張
+4. 確認沒問題後再合併進 `main`；**合併後**把上面的 `colab-bootstrap` 換成 `main` 就是正式連結
 
 ---
 
