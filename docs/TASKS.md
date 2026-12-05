@@ -1,0 +1,690 @@
+# CIS341 Project 2 — 完整任務清單
+
+> 建立日期：2026-12-05 ｜ 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
+>
+> **狀態標記說明**
+>
+> - ✅ 已實作且已驗證（附可複現的證據）
+> - ⚠️ 部分完成／有明確缺口
+> - ❌ 未實作
+> - ❓ 無法確認（需人工核對，我不代為判斷）
+>
+> **本檔的證據來源以「實測」為準，不採信任何記錄檔案的自我描述。**
+> 已確認**與實測不符**的文件：`docs/PLAN.md`（baseline 分工已過期）、`docs/plan/hugo/agent_did_what.md`（標註進度已過期）、`README.md` 的「目前進度」勾選區（全未勾，實際 Step 1–3 已完成）、`docs/plan/hugo/part-b-extras-plan.md`（仍寫 50 張起點，實際 250 張）。
+> 仍與實測相符：`docs/gap_audit.md`、`docs/limitations_observations.md`。
+
+---
+
+## 0. 名稱混淆警告：兩套「Part 1/2/3」不是同一件事
+
+早期分工方案與本清單的 Part 編號**完全無關**：
+
+| 早期分工方案的說法 | 那是指「工作包」      | 本清單的 Part    | 那是指「文件章節分類」 |
+| ------------------ | --------------------- | ---------------- | ---------------------- |
+| Part 1（成員 A）   | 向量索引與檢索引擎    | **Part A** | Baseline Step 1–5     |
+| Part 2（成員 B）   | 多模態／資料／Decider | **Part B** | Extras 1–10           |
+| Part 3（成員 C）   | Gradio 介面與測試     | **Part C** | 整合與繳交             |
+| —                 | —                    | **Part D** | 簡報與個人問答         |
+
+→ 本檔一律用 **Part A / B / C / D**，不再使用「Part 1/2/3」指稱工作包。
+
+（若必須引用早期方案，寫成 **Work Package ①（向量核心）／②（多模態與資料）／③（介面與測試）**。）
+
+---
+
+# 任務列表（依功能分類）
+
+## Part A — Baseline（30 分，三人共用分數）
+
+### A-1. Step 1：環境與藝廊（2.5 分）
+
+- Step 1 基本項（A.1 同一列，四項**合計 1.5 分**）
+  - 偵測 GPU，可用時使用，並在輸出中說明目前使用 CPU 或 GPU
+    - 現況 ✅ — notebook cell 0.2 依環境自動選 torch 後端；有 GPU 但裝到 CPU wheel 時會換成對應 CUDA 版本
+  - 解壓 `sample.zip`，把 50 張照片放進**明確說明**的資料夾
+    - 現況 ✅ — `data/photos/`，由 `python tools/unpack_sample.py` 產生
+  - 印出照片總數
+    - 現況 ✅ — 實測 `data/photos/` 有 50 張圖（51 個檔案含 `.gitkeep`）
+  - 顯示其中幾張照片
+    - 現況 ✅ — cell 1.2 用 matplotlib 顯示
+- Step 1 穩定 ID（1 分）
+  - 為每張照片定義唯一且重啟後不變的 ID（1 分）
+    - 現況 ✅ — `index.py:photo_id_for()` 取檔名去掉副檔名；`scan_gallery()` 依 ID 排序
+
+### A-2. Step 2：預先計算嵌入（7.5 分）
+
+- 影像前處理與編碼（A.1 同一列，三項**合計 3.5 分**）
+  - 每張照片以 RGB 開啟並套用 EXIF 方向
+  - 用**同一個** CLIP 模型做前處理並編碼
+  - 對向量做 L2 正規化
+    - 現況 ✅ — `embed.py` + `index.py:build_index()`；`normalize()` 在 `search.py:19`
+- 矩陣形狀與列對齊（A.1 同一列，兩項**合計 2 分**）
+  - 印出嵌入矩陣的形狀（照片數 × 維度）
+  - 每一列都與 photo ID 和 path 對齊並保存
+    - 現況 ✅ — `save_index()` 會檢查 `len(photos) == matrix.shape[0]`，不一致就報錯
+- 存檔與重載一致性（2 分）
+  - 存檔後重新載入，並**展示**重載後得到相同結果（2 分）
+    - 現況 ✅ — `load_index()` 會驗證矩陣維度與 manifest 列數一致；cell 2.2 有展示
+
+### A-3. Step 3：搜尋（10 分）
+
+- 查詢編碼（A.1 同一列，兩項**合計 3 分**）
+  - 用同一個 CLIP 模型編碼查詢並正規化
+  - 以 cosine similarity 與已存的照片向量比對
+    - 現況 ✅ — `search.py:SearchEngine.search()` → `rank()`
+- `search()` 合約（A.1 同一列，四項**合計 3 分**）
+  - 回傳 `(path, score)` 配對，由高分到低分
+  - 空查詢回傳空結果，並提供呼叫端可回報問題的方式
+  - `k` 大於圖庫大小時回傳全部照片
+  - 在 notebook 中直接跑兩個查詢並顯示照片與分數
+    - 現況 ✅ — `rank()` 已處理 `k>N`、`k<=0`、空圖庫；cell 3.1 跑兩個查詢
+- **講師在全新 Colab session 用自訂查詢直接呼叫 `search()`（A.1 同一列，三項合計 4 分）**
+  - 必須在 Gradio 啟動前就能運作
+  - 若 app 使用擴充圖庫，需展示如何只選出提供的 50 張做這項測試
+    - 現況 ⚠️ — 程式路徑存在（`SearchEngine(index_dir=...)` 搭配 `scan_gallery(PHOTO_DIR)` 可只用 50 張），但**未在 notebook 中明確展示**
+    - **這是 baseline 區塊內唯一能整段歸零的項目**，且沒有任何 extra 可以替代
+
+### A-4. Step 4：基礎介面（5 分）
+
+- 介面三要素與排序（A.1 同一列，五項**合計 3 分**）
+  - 文字框、Search 按鈕、`gr.Gallery`，按下後呼叫 `search(query, k=5)`
+  - 結果依名次更新
+  - 每張照片顯示**可讀的** ID 與相似度分數
+  - 使用者可選縮圖看**放大檢視與說明文字**
+  - 空查詢清空結果並提示使用者輸入描述
+    - 現況 ⚠️ — 文字框／按鈕／Gallery／caption 含 ID+分數／空查詢清空皆具備（`ui.py:35 format_results()`、`ui.py:183`）；但**沒有 `.select()` 事件與獨立的放大預覽面板**，目前只能靠 `gr.Gallery` 內建 lightbox
+- 四張截圖（2 分）
+  - 四組請求的可讀截圖，其中一張主題不存在（2 分）
+    - 現況 ✅ — cell 16 以 attachments 內嵌 4 張（q1/q3/q5/q8），但 `assets/screenshots/` 內**沒有**這些圖（只有 albums.png / duplicates.png）
+
+### A-5. Step 5：搜尋測試（5 分）
+
+- 八組查詢與預期（A.1 同一列，三項**合計 2.5 分**）
+  - 至少 8 組：4 組單一明確匹配、2 組多個可能匹配、2 組主題不存在
+  - **先寫下可接受的 ID 再搜尋**
+  - 整理成結果表
+    - 現況 ✅ — cell 17 的 `test_cases`
+- 介面與直接呼叫一致性（1 分）
+  - 展示介面結果與直接呼叫 `search()` 一致（1 分）
+    - 現況 ✅ — cell 17 有比對
+- 意外結果與缺席主題說明（1.5 分）
+  - 解釋不如預期的結果
+  - 說明沒有預期匹配時 app 顯示什麼
+    - 現況 ✅
+
+## Part B — Extras（名目 57.5 分，**本區塊上限 50 分**）
+
+> **計分結構（重要）**：Baseline 30、Extras 上限 50、Presentation 20 是**三個獨立區塊，加總 100**。
+> Baseline 少拿的分不能用 extras 補；extras 超過 50 的部分不會轉移、也不會倒扣（做了等於沒做）。
+> 依 `requirements` §5 L83，10 個 extras 名目合計 57.5 分。
+>
+> **前置門檻**：要拿「Extra data 以外」任何 extra 的分數，必須先有 **至少 50 張合格的額外相片**（§5 L95、A.2 開頭）。
+> 現況 ✅ 已有 250 張，門檻已滿足。
+
+### B-1. Extra 1 — Extra data（2.5 分）
+
+- 計分方式
+  - 每張合格新增相片 0.01 分，上限 250 張（2.5 分）
+- 內容要求
+  - 主題與場景多元（範例：街道、市場、公園、公共交通）
+  - 大量同類照片（如整批 Assignment 1 天氣資料集）**不計分**
+  - 必須是自拍或 Pexels／Wikimedia Commons 等來源
+  - 若要做品質評分，需包含一些明顯有問題的照片
+  - 排除影片，也排除刻意放的測試副本
+  - 每張必須 distinct、usable、shared、searchable
+- 證據要求
+  - 透過 Google Drive 或 OneDrive 分享相片與來源紀錄
+  - 確認講師打得開，並維持可存取到評分結束
+  - 建立索引，並展示**兩個**能找到新增相片的搜尋
+- 現況
+  - ✅ 實測 `data/extra/` 有 **250 張**圖（不含 `extra.rar`、`sources.csv`、`.gitkeep`）
+  - ✅ `data/extra/sources.csv` 272 列資料（273 列含表頭），欄位 `photo_id / page_id / topic_key / topic_label / commons_title / source_url`
+  - ✅ 相片已建立索引 → `artifacts/index_300/`（300 列嵌入）
+  - ❓ **`extra.rar` 位置在 `data/extra/`（1.06 GB），該資料夾被 `.gitignore` 排除** → 檔案在本機存在，但不在版控內；分享連結必須另外確認
+  - ⚠️ notebook 是否真的有「兩個能找到新增相片的搜尋」需人工核對（cell 6.2 有擴充索引與搜尋）
+
+### B-2. Extra 2 — Tagging（5 分）
+
+- 標籤定義（A.2 同一列，三項**合計 1.5 分**）
+  - 約 **10 個固定標籤**，每個附定義
+  - 邊界例子（boundary examples）
+  - 解釋 Decider 回答的轉換規則
+    - 現況 ✅ — `decider.py:TAG_DEFINITIONS`（10 個）；機率轉標籤規則 0.70 以上／0.30 以下／中間為 uncertain（`classify_tag_probability()`）
+- 儲存與**顯示**（A.2 同一列，三項**合計 1.5 分**）
+  - 答案與標籤依 photo ID 儲存並重用
+  - **一般搜尋結果與預覽要顯示已存的標籤**
+  - 展示一張多標籤的照片、一張已檢查但無標籤的照片
+    - 儲存 ✅ — `artifacts/decider_results.json` 實測 **300 筆**，`schema_version: 1`
+    - 讀取 API ✅ — `labels.py` 的 `tags()` / `has_labels()` / `uncertain_tags()`
+    - **顯示 ❌ — `ui.py:35 format_results()` 的 caption 只有 `f"{path.stem} — similarity: {score:.4f}"`，完全沒引用 `labels.py`**
+    - 展示多標籤／無標籤 ❌ — notebook 未見對應輸出
+- 人工標註比對（A.2 同一列，三項**合計 2 分**）
+  - 不看 Decider 答案，先自己標註 50 張提供的照片
+  - 做人工 vs Decider 的比較表
+  - 展示幾筆分歧並解釋每張照片看到什麼
+    - 現況 ✅ — `artifacts/manual_labels_50.csv`（51 列 × 12 欄，**550/550 格已填**）
+    - 現況 ✅ — `tag_comparison_50.csv`（501 列 = 50 張 × 10 標籤 + 表頭）、`tag_agreement_50.csv`（10 個標籤的一致率）
+    - 現況 ✅ — `tag_disagreements_50.csv` **只剩 1 筆**分歧；`data/annotations/tag_disagreement_notes.csv`（1 筆說明已填）、`tag_uncertain_notes.csv`（3 筆已填）
+    - 註：A.1-16 揭露列已自行作廢早期的「22 列／一致率 0.9511」等數字，理由是複現不出來 → 以現行 CSV 為準
+
+### B-3. Extra 3 — Quality rating（5 分）
+
+- 評分題設計（A.2 同一列，兩項**合計 1.5 分**）
+  - 一個 Decider `choice` 問題，選項定義清楚
+  - 存下所選評分或標為 Unrated 的規則
+    - 現況 ✅ — `decider.py` 內有 quality choice 問題與 Unrated 規則
+- 儲存與**顯示**（A.2 同一列，兩項**合計 1.5 分**）
+  - 答案與評分依 photo ID 儲存
+  - **一般搜尋結果與預覽要顯示評分或 Unrated 狀態** → ❌ 同 B-2 的顯示缺口，同在 `ui.py`
+- 高低分與意外案例（A.2 同一列，兩項**合計 2 分**）
+  - 展示最高與最低評分的照片 → ✅ cell 6.3.5
+  - **討論你會給不同評分的例子** → ❌ notebook 6.3.5 之後直接接 6.4，**沒有這段 markdown**
+    - 規格舉例：「模型是否因為背景模糊而壓低分數，但主體其實很清楚？」
+
+### B-4. Extra 4 — Listings from saved results（5 分）
+
+- 標籤篩選（2 分）→ ❌ 未實作
+- 品質排序或篩選（1 分）→ ❌ 未實作
+- 篩選後再做文字搜尋排序（2 分）→ ❌ 未實作
+- 現況：`ui.py` 只有 3 個 `gr.Tab`（Text Search / Albums / Duplicates），**無 Browse 分頁**，全庫 grep 無 Browse／filter 相關實作
+
+### B-5. Extra 5 — Uploading photos（10 分）
+
+- 單張上傳（4 分）：清楚回饋、唯一 ID、重載前後都能搜尋 → ❌ 未實作
+- 批次上傳（3 分）：一次加多個檔，**只編碼新照片**再加進索引 → ❌ 未實作
+- ZIP 匯入（3 分）：解壓後走同一個批次流程，且能被搜尋 → ❌ 未實作
+- 現況：`pyproject.toml` 無相關依賴；`ui.py` 無 Add Photos 分頁
+
+### B-6. Extra 6 — Search by photo（5 分）
+
+- 以圖搜圖（3 分）：查詢圖用與圖庫相同的模型編碼，回傳排序後的照片與 ID/分數 → ❌ 未實作
+- 查詢圖已在圖庫中的決策（2 分）：需說明並展示 → ❌ 未實作
+
+### B-7. Extra 7 — Voice search（5 分）
+
+- 一鍵從錄音到結果（2 分）→ ❌ 未實作
+- 向使用者顯示轉錄文字（1 分）→ ❌
+- 展示一次誤聽或品質不佳的請求並解釋原因（2 分）→ ❌
+- 現況：`pyproject.toml` **無 whisper 或任何 ASR 依賴**；全庫無語音相關程式碼
+- 注意：規格 §3 要求語音查詢使用**英文**
+- 環境實測（2026-12-05）
+  - 未安裝：`openai-whisper`、`faster-whisper`、`transformers`、`torchaudio`、`soundfile`、`librosa`
+  - **`ffmpeg` 與 `ffprobe` 都不在 PATH**（`C:\Program Files\7-Zip` 有、ffmpeg 沒有）
+  - 音訊裝置清單裡**沒有明確的實體麥克風**，只有虛擬裝置（Voicemod、Voicemeeter VAIO、Krisp、Steam Streaming Microphone、Iriun Webcam、THX Spatial、NVIDIA Virtual Audio）
+  - → 但 `gr.Audio(sources=["microphone"])` 是**在瀏覽器端收音**，不是 Python 端讀裝置；所以麥克風問題影響的是「你自己錄示範音檔」，不影響講師在 Colab 用 share link 執行
+  - 規格註明「The transcription lab will be available before the first submission deadline」→ 學校會提供轉錄環境，實際成本可能比自力安裝低
+
+### B-8. Extra 8 — Video search（10 分）
+
+- 抽幀與向量（A.2 同一列，三項**合計 3 分**）
+  - 從不同時間點取代表幀並用 CLIP 編碼
+  - 說明抽樣方式的選擇
+  - 影片名稱、匹配幀、時間都與向量一起存
+- 文字對幀搜尋（A.2 同一列，三項**合計 2 分**）
+  - 展示開場鏡頭之後的**已驗證**匹配
+  - 能播放來源片段
+  - 解釋一次弱匹配或漏匹配
+- 統一排序（A.2 同一列，兩項**合計 3 分**）
+  - 同一個 Text Search 查詢用同一方法為照片與幀打分，放進**同一個排序清單**
+  - 展示混合媒體的實例
+- 播放與時間戳（A.2 同一列，兩項**合計 2 分**）
+  - 使用者可從共用結果開啟照片或播放影片
+  - 影片結果顯示匹配幀與時間
+- **封頂規則（A.2 L317）**
+  - 純影片搜尋：上限 **5 分**
+  - 混合照片＋影片、等距抽幀：上限 **6 分**
+  - 混合照片＋影片、PySceneDetect：上限 **10 分**
+- 現況：❌ 完全未實作。`pyproject.toml` **無 pyscenedetect**；`data/` 內無任何影片檔
+- 環境實測（2026-12-05）
+  - 未安裝：`opencv-python`、`imageio`、`imageio-ffmpeg`、`pyscenedetect`、`av`、`moviepy`
+  - **`ffmpeg` 不在 PATH**，但 PySceneDetect 走 OpenCV 的 `VideoStreamCv2` 解碼，**不需要 ffmpeg CLI**；`pip install imageio-ffmpeg` 也能直接換到一支 bundled ffmpeg.exe
+  - **`data/extra/extra.rar` 內只有 250 張圖（222 jpg + 28 png），完全沒有影片**（用 7-Zip 列檔驗證）→ 影片素材必須自己去抓（Pexels 免費影片等），這是純新增成本
+  - 最貴的不是抽幀，是「照片與影片幀合併成同一個排序」＋「播放器與時間戳」——這兩件事要動 `search.py` 的回傳結構與 `ui.py` 的 `format_results()`，也就是**跨到 Angus 與你的檔案**
+  - 因此 Extra 8 **沒有便宜的降級版本**：6 分版的抽幀可以等距取，但混合排序與播放仍然是必須做的工作
+
+### B-9. Extra 9 — Smart albums（5 分）
+
+- 分群瀏覽（A.2 同一列，兩項**合計 3 分**）
+  - 從照片嵌入分群，以可瀏覽的相簿呈現
+  - 代表縮圖與正確成員
+- 編號與改名（A.2 同一列，兩項**合計 2 分**）
+  - 相簿以編號命名（如 Album 1）
+  - 使用者可改名，且同一組照片顯示新名稱
+- 現況 ✅ — `albums.py`（球面 k-means + silhouette 選 k）、`ui.py` Albums 分頁、`tests/test_albums.py`、`assets/screenshots/albums.png`
+  - 已知限制：silhouette 曲線平坦（0.08–0.11），k 對 seed 敏感（seed 0–5 → k=9,8,5,7,7,5），已固定 seed=0 並在 `docs/limitations_observations.md` 如實記錄
+  - 實測 k=9、silhouette 0.1045、9 本覆蓋 300 張
+
+### B-10. Extra 10 — Finding duplicates（5 分）
+
+- 偵測與並排（A.2 同一列，三項**合計 3 分**）
+  - 用影像嵌入找出近乎相同的配對
+  - 解釋門檻
+  - 成對並排顯示，含兩邊 ID 與分數
+- 保留建議（2 分）
+  - 建議保留哪一個檔案並給理由（如更清晰、已存品質評分較高）（2 分）
+- 現況 ✅ — `duplicates.py`（`DEFAULT_THRESHOLD = 0.95`）、`ui.py` Duplicates 分頁、`tests/test_duplicates.py`、`assets/screenshots/duplicates.png`
+  - 實測：300 張中最相似的非重複組合約 **0.9295**；刻意製造的副本約 0.9955 → 門檻 0.95 落在兩者之間，只偵測到 1 組
+  - 測試副本放在 `artifacts/duplicate_demo/`，**不列入 250 張、不計分**（符合規格）
+
+## Part C — 整合與繳交
+
+- **C-0. Colab 可執行性（**最高優先**，詳見 [COLAB_RISK.md](COLAB_RISK.md)）**
+  - [ ] 把開 Colab 的連結從 `notebooks/...` 改成 **`submission/CIS341_Group06_Project_Gallery.ipynb`**（舊連結實測 **404**）
+  - [ ] 新增 cell 0.0：Colab 自動 `git clone --depth 1` → `/content/project2`、`%pip install 'gradio>=5.0,<6' open-clip-torch`、執行 `unpack_sample.py`
+  - [ ] cell 0.1 的 `find_project_root()` 加上「路徑不存在就明確報錯」
+  - [ ] cell 0.1 的 `mkdir(exist_ok=True)` → `mkdir(parents=True, exist_ok=True)`
+  - [ ] cell 1 的 Colab 說明改成「直接 Run All 即可」
+  - [ ] 實測：用 GitHub 連結在全新 Colab 從第一格跑到 Step 5 全綠
+  - [ ] Step 3 的防守格（只用 50 張、直接呼叫 `search()`）在 Colab 實測可跑
+  - [ ] **修完要 commit + push 到 `main`** — 連結釘在 `main`，沒 push 等於沒修（目前本機 dev notebook 已有未推送的落差）
+  - [ ] repo 維持 public 到評分結束（改成 private 連結立刻失效）
+  - [ ] 不要在 Colab 內改 notebook 當作完成（Colab 無法存回 GitHub，只能「儲存副本到雲端硬碟」）
+
+### C-1. 交付檔與 notebook 衛生
+
+- 改 `notebooks/gallery_dev.ipynb`，再跑 `python tools/sync_submission.py` 產生交付檔（**不可手改 `submission/`**）
+  - ~~現況 ⚠️ — 實測 `gallery_dev.ipynb` **45 格**、`submission/...ipynb` **46 格**，輸出皆為 106 個 → **交付檔比開發檔新，兩者已不同步~~** 交付檔多出來的那一格儲存格只是用來標記這個是交付檔不要修改, 並不是內容. 但該標註儲存格在遞交的時候需要移除
+  - `git status` 只有 `M notebooks/gallery_dev.ipynb` → 開發檔的改動尚未提交
+- notebook 必須**執行並保存輸出**
+  - 現況 ✅ 106 個輸出
+- 貢獻表放在 notebook **最上方**（規格 §2）
+  - 現況 ❌ — cell 0 的表格只有「Ho Nok Hei / S26202765」一列，**「負責部分」「已驗證部分」兩欄空白，另兩列完全空白**
+- 說明文字放在相關結果旁邊，截圖放在介面程式碼旁邊
+  - 現況 ⚠️ — Step 5 的 4 張截圖內嵌在 cell 16，但 `assets/screenshots/` 只有 albums.png 與 duplicates.png
+- 引用第三方程式碼或參考資料時，在使用的 cell 旁標註
+- 展示存檔與重載索引（嵌入檔在 notebook 能重建時為選用）
+
+### C-2. 外部連結與資料分享
+
+- 透過 Google Drive 或 OneDrive 分享新增的相片、影片與來源紀錄
+  - 現況 ⚠️ — `sources.csv` 在版控內；`extra.rar`（1.06 GB）在 `data/extra/`，該夾被 `.gitignore` 排除
+  - 必須確認**講師打得開**，且維持可存取到評分結束
+- 若要分享 Decider 存檔（原始回答、存下的標籤／評分、人工標註）→ 現況可分享（檔案齊備）
+
+### C-3. AI 使用揭露（缺失或不足**最高扣 25 分**）
+
+- 在 baseline 與**每個嘗試的 extra** 旁各放一份揭露
+- 每份需說明：誰用了哪個工具、要求它做什麼、它產出什麼、你們決定／修改／測試了什麼
+- 若某部分完全由工具寫成，要指出是哪個工具並說明你檢查了什麼
+- 若某部分沒有 AI 協助，也要明說
+- 現況
+  - A.1（Ho Nok Hei，本人）✅ **23 列**（A.1-0 … A.1-22），內容最完整
+  - A.2（組員 2）❌ **8 列全空**（A.2-0 … A.2-7）
+  - A.3（Cardo）⚠️ 只有 A.3-5 有內容
+- 注意：A.1-17 已自行作廢一組複現不出來的數字，這是**正確做法**（A.4：誠實解釋弱結果可得分）
+
+### C-4. Moodle 提交
+
+- 由一位代表為整組提交，每個版本只交一份
+- 按 **Submit assignment**，確認狀態顯示 **Submitted for grading**（不是 Draft）
+- 第一次繳交：**2026-12-13 23:59**（HKT）
+- 遲交每天扣 20%，最多五天
+- **第一次繳交就必須包含所有想被評分的功能**；第一次截止後才加的功能不計分
+
+## Part D — 簡報與個人問答（20 分，12/14 B802 CBCC）
+
+### D-1. 團體部分（8 分）
+
+- 執行與完整度（5 分）
+  - 用**真實輸入**展示 baseline 與所有聲稱的 extras，並顯示產出
+- 表達（3 分）
+  - 清楚、有組織地引導觀眾走過 demo
+  - 解釋你的證據代表什麼
+  - **必須包含一次失敗的搜尋**（walk through one failed search，說明你檢查了什麼）
+  - 可準備簡短 PowerPoint
+
+### D-2. 個人部分（12 分，每人 6+6）
+
+- 說明自己的貢獻（6 分）
+  - 指出你做了哪些工作
+  - 說明**為什麼**要這樣做
+  - 說明你**預期**什麼結果
+- Q&A 應答（6 分）
+  - 能展示或解釋你的程式如何執行
+  - 用輸出支持或**修正**你的說法
+  - 缺席且未經核准 → 個人部分 0 分
+
+### D-3. 內部時間規劃（使用者自訂）
+
+- **12/06 前**：完成所有要做的內容
+- **12/06 – 12/13**：整理內容、建立簡報與講稿、練習
+- 12/13 23:59：第一次繳交
+- 12/14：簡報
+
+---
+
+## Part E — 風險總表（實測事實，非建議）
+
+### E-0. git 實測的貢獻歸屬（`git log --author`，2026-12-05 查）
+
+> 依提交作者統計：OneNok_HK 243 筆、angus1244 8 筆、Cardo Chui 2 筆、cardoltChui 1 筆。
+> 這只反映**提交紀錄**，不包含討論、設計、在自己機器上跑 notebook、口頭回饋等未提交的貢獻。
+
+| 工作項目                        | 分工文件說的負責人 | git 實測的提交者                                                                         | 一致？                       |
+| ------------------------------- | ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Baseline Step 1（骨架、掃描、穩定 ID） | Angus（Part 1）    | **你**（`62cd9d5`：`config.py`、`index.py` 的 `scan_gallery`、`ui.py` 骨架）             | ❌ 不一致                    |
+| Baseline Step 2（CLIP 編碼、正規化） | Angus            | **Angus**（`5fb8062`：`embed.py`、`index.py`；`a3ef7a3` QuickGELU 修正）                 | ✅ 一致                      |
+| Baseline Step 3（cosine、`search()`） | Angus          | **Angus**（`5fb8062`：`search.py`）                                                       | ✅ 一致                      |
+| Baseline Step 4（Gradio 介面程式碼）  | Cardo（Part 3）  | **你**（`20cf069`：`src/gallery/ui.py` 的 Text Search 分頁）                             | ❌ 不一致                    |
+| Baseline Step 5（8 組查詢、結果表）   | Cardo            | **你**（`20cf069` 產生查詢與表格）＋ **Cardo**（`0c218b1`、`cf45b0b`：4 張截圖、非預期結果說明、A.3-5 揭露、在他自己的 RTX 5060 上執行） | ⚠️ 拆開的共筆 |
+| Extra 1（250 張資料）           | 你                 | **你**                                                                                   | ✅ 一致                      |
+| Extra 2／3（Decider）           | 你                 | **你**                                                                                   | ✅ 一致                      |
+| Extra 4／5／6                   | Cardo              | 無人（未實作）                                                                           | ❌ 空白                      |
+| Extra 9／10                     | Angus              | **Angus**（`0e22aa8`：`albums.py`、`duplicates.py`）→ **你** 補 UI 分頁、測試、notebook、截圖、bug 修、lint（`61737b9`、`ad095fb`、`2b8e060`、`0746999`、`fdf36f7`、`d135e94`） | ✅ 兩人都真（拆開的共筆） |
+| `labels.py`（標籤／評分唯讀 API）    | 未記載             | **Angus**（`c2a821f`）                                                                   | —                            |
+
+**這是本清單裡對你影響最大的一張表。** 原因：
+
+- 分工文件把你寫成「只做 Extras」，但 git 顯示你另外還提交了 **Baseline Step 1 與 Step 4 的程式碼**（合計 7.5 分）
+- 分工文件把 Cardo 寫成「Gradio 介面＋互動測試」，但 git 顯示他的 2 筆有效提交**全部是 notebook 內容與截圖**，沒有任何 `src/gallery/*.py`
+- 個人簡報與問答 12 分會直接問「你負責哪個部分、怎麼做的」。若貢獻表寫的和 git 不一致，**三個人一起扣分**
+- 反過來說，這也代表你的實際貢獻**大於**你原本以為的範圍 → 貢獻表應該照 git 寫，不要照分工文件寫
+- 但 Cardo 在**他自己機器上執行並產出 4 張 Step 5 截圖**、寫非預期結果說明與 A.3-5 揭露，這是實質貢獻，不能抹掉
+
+**建議動作**：把這張表拿去和 Angus、Cardo 各對一次，再一起填貢獻表。不要單方面改。
+
+### E-1. 現況分數快照
+
+| 區塊            | 滿分 | 實測可拿到  | 缺口                      |
+| --------------- | ---- | ----------- | ------------------------- |
+| Baseline Step 1 | 2.5  | 2.5         | —                        |
+| Baseline Step 2 | 7.5  | 7.5         | —                        |
+| Baseline Step 3 | 10   | 6.0         | fresh Colab 的 4 分未展示 |
+| Baseline Step 4 | 5    | 4.5         | 無獨立放大預覽面板（0.5） |
+| Baseline Step 5 | 5    | 5.0         | —                        |
+| Extra 1         | 2.5  | 2.5         | —（連結已驗證可公開存取）  |
+| Extra 2         | 5    | 3.5         | 顯示 1.5                  |
+| Extra 3         | 5    | 1.5         | 顯示 1.5 + 意外討論 2     |
+| Extra 4/5/6     | 20   | **0** | 全部未實作                |
+| Extra 7         | 5    | **0** | 未實作                    |
+| Extra 8         | 10   | **0** | 未實作                    |
+| Extra 9         | 5    | 5.0         | —                        |
+| Extra 10        | 5    | 5.0         | —                        |
+| Presentation    | 20   | ?           | 未發生                    |
+
+**目前實測 extras 合計 ≈ 17.5 / 50**（2.5 + 3.5 + 1.5 + 5 + 5）
+
+**目前實測 baseline 合計 ≈ 25.5 / 30**（2.5 + 7.5 + 6.0 + 4.5 + 5.0）
+
+### E-2. 單點故障（整段歸零風險）
+
+0. **🔴 notebook 在全新 Colab session 起不來** — **目前最嚴重的一項**，詳見 [COLAB_RISK.md](COLAB_RISK.md)
+   - 實測：cell 0.1 立即 `FileNotFoundError: '/content/project2/artifacts'`
+   - 六條原因疊加：Colab 分支硬寫 `/content/project2` 且不檢查、`mkdir` 缺 `parents=True`、`%pip install` 被註解、無自動 `git clone`、無自動 `unpack_sample.py`、`pyproject.toml` 的 `<3.13` 讓 Colab（3.13）無法 `pip install -e .`
+   - 影響：A.1 第 3 列的 **4 分**直接歸零；Step 2／3 的 17.5 分以「fresh Colab 可執行」為前提
+   - **12/14 上台演示也依賴這件事**
+1. **`extra.rar` 的分享連結** — ✅ **已驗證可公開存取**（2026-12-05）
+   - `https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view` 回 200，檔案頁正常渲染，且未導向登入
+   - 直連 `drive.usercontent.google.com/download` 回的是「檔案過大需確認」中介頁（>100 MB 的正常行為），代表權限是「知道連結即可檢視」
+   - 但**講師實際上點不點得開仍建議自己用無痕視窗試一次**，這是零成本的保險
+2. **A.2 開頭那句**：「Use Gradio tabs as shown in Section 5, **with mixed photo and video results in Text Search**」— 若被解讀為「所有 extras 的前置條件」，不做 Extra 8 會影響全部 extras（50 分）。詳細分析見 F-4
+3. **Extra 4/5/6 的 20 分** — 實作為 0，是全案最大缺口
+4. **B-2、B-3 的「顯示」3 分住在 `ui.py`** — `ui.py` 是**你自己**提交的檔案（`20cf069`、`61737b9`、`0746999` 都是 OneNok_HK），不是 Cardo 的。所以這不是「多人同檔」風險，而是「要你自己動手」；真正要小心的跨人檔案是 `search.py`／`index.py`／`embed.py`（Angus）
+5. **貢獻表空白 + A.2 全空** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」
+6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — `decider_results.json`、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控，Colab 上不存在 → 講師看不到標籤與評分，除非另附或從 Drive 取得
+
+### E-3. 文件與實測不符之處（避免被誤導）
+
+| 文件                                     | 記載                                  | 實測                            |
+| ---------------------------------------- | ------------------------------------- | ------------------------------- |
+| `README.md` 目前進度                   | 全部未勾選                            | Step 1–3 已完成                |
+| `docs/PLAN.md`                         | shing 負責 Step 1–3、Cardo 負責 4–5 | 與現行分工不同                  |
+| `docs/PLAN.md`、`extra.md` 的 Step 4–5 指派 | Cardo 負責 Gradio 介面          | `ui.py` 全部由 OneNok_HK 提交；Cardo 的提交只有 notebook 與截圖 |
+| `docs/PLAN.md` 的 Step 1 指派          | shing（Angus）                      | 模組骨架與 `scan_gallery` 由 OneNok_HK 提交（`62cd9d5`） |
+| `extra.md` 的 Extra 9/10 指派          | Angus 負責                          | Angus 寫演算法，UI／測試／notebook／截圖由 OneNok_HK 補 |
+| `docs/plan/hugo/agent_did_what.md`     | 人工標記 0/500、Decider 0/250         | 550/550、300 筆                 |
+| `docs/plan/hugo/part-b-extras-plan.md` | 以 50 張額外相片為起點                | 已有 250 張                     |
+| 早期記憶中的 `extra.rar` 路徑          | 位於 repo 根目錄                      | 實際在 `data/extra/extra.rar` |
+
+---
+
+## Part F — AI 的判斷與建議（**以下是推論，不是事實，請自行核可**）
+
+> 這一區刻意與上面分開。上面的 Part A–E 是可直接驗證的事實；這裡是我的推論。
+
+### F-1. 真正的槓桿排序（以「每小時換到多少分」計）
+
+1. **Presentation 個人 12 分** — 不需寫任何新程式，只需要你講得出來。你目前對專案不熟，這是唯一「不熟就整段丟掉」的 12 分。
+2. **🔴 notebook 在全新 Colab 起不來（+4 分，且是 Step 2／3 的前提）** — 六條原因疊加，見 [COLAB_RISK.md](COLAB_RISK.md)。這是唯一同時影響「baseline 可驗證性」與「12/14 上台演示」的項目。
+3. **Step 3 的 fresh Colab 4 分** — 在 baseline 區塊內，沒有任何 extra 能替代；`artifacts/`、`data/extra/` 都不進版控，這是唯一能讓 baseline 整段歸零的項目。
+4. **B-2 + B-3 的「顯示」（+3 分）** — 同一處改動（`ui.py:format_results()` 接上 `labels.py`），估 0.5–1 小時。
+5. **B-3 的「意外評級討論」（+2 分）** — 你自己看圖寫，估 0.5 小時。
+6. Extra 8（+最多 10）— 估 5–8 小時。
+7. Extra 7（+最多 5）— 估 2–3 小時。
+
+### F-2. Extra 7 與 Extra 8 哪個容易做（結論：**7 明顯容易，你的直覺是對的**）
+
+| 比較項                    | Extra 7 — Voice（5 分）                                          | Extra 8 — Video（5／6／10 分）                                  |
+| ------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| Rubric 列數               | **3 列**（2+1+2）                                                | **4 列**（3+2+3+2），且第 3 列要動搜尋核心                      |
+| 需要的素材                | 一段英文錄音（可用手機錄、或用手動上傳音檔代替）                 | **必須自己抓影片**（`extra.rar` 內 250 個檔全是圖，零影片）    |
+| 新依賴                    | `faster-whisper`（CTranslate2，不依賴 torch）或 `openai-whisper` | `opencv-python` ＋ `pyscenedetect` ＋（可選）`imageio-ffmpeg`    |
+| ffmpeg CLI 問題           | `faster-whisper` 走 PyAV，**不需要**；`openai-whisper` **需要**  | PySceneDetect 走 OpenCV，**不需要**；Gradio 播放多半需要        |
+| 麥克風問題                | 瀏覽器端收音，你的機器沒實體麥克風只影響自己錄示範               | 無關                                                            |
+| 動到的檔案                | 新增一個 tab ＋ 新的 `voice.py`，**幾乎不動別人的檔**            | `search.py`（Angus）＋ `ui.py`（你）＋ 索引結構 → **跨人**        |
+| 對「混合排序」的要求      | 無                                                               | **有**，而且連 6 分版都躲不掉                                  |
+| 學校支援                  | 規格明說會提供 transcription lab                                 | 沒有提到任何支援                                                |
+| 實測工時估計              | **2–3 小時**                                                     | **5–8 小時**（10 分版）；6 分版約 4–6 小時（省不了太多）        |
+| 失敗模式                  | 模型裝不起來 → 換 `faster-whisper` 或等學校 lab，損失可控         | 找不到合適影片／時間戳對不上 → 整列 0 分                        |
+
+**關鍵判斷**：Extra 8 **沒有便宜的降級版本**。多數人會以為「不做 PySceneDetect、改成等距抽幀就能從 10 分降到 6 分然後省一半時間」——但抽幀本來就不是瓶頸，**真正的成本在「照片與影片幀合併進同一個排序清單」與「播放器＋時間戳」**，這兩件事在 6 分版與 10 分版一樣要做，而且必須改 `search.py` 的回傳結構。
+
+**建議順序**：先做 7。做完再量剩下多少時間決定 8，不要現在就決定。因為 8 一旦開工就不能半途而廢（半成品可能連 5 分封頂都拿不到）。
+
+### F-3. 我認為需要你親手確認、我不代判的三件事
+
+1. **貢獻表的實際寫法**（不是歸屬矛盾，是拆帳方式）
+   - Extra 9/10 已由你確認：Angus 寫模組，你審查 PR 並合併 → git 完全支持這個說法（`0e22aa8` 是 Angus、`61737b9` 起是你）
+   - 所以你 A.1 第 18、19 列的寫法是**對的**，不需要改
+   - 真正要對齊的是 E-0 那張表：**Step 1 與 Step 4 的程式碼是你提交的，但分工文件寫成 Angus 與 Cardo**
+   - → 這必須你和兩人各對一次，我不能替你決定
+2. **A.2 開頭那句的適用範圍**（是否為全體 extras 的前置條件）→ 見 F-4
+3. ~~`extra.rar` 的分享連結是否真的打得開~~ → **已驗證可公開存取**，只剩「用無痕視窗自己點一次」的保險動作
+
+### F-4. A.2「mixed photo and video」那句到底在講什麼（你要拿去問人的素材）
+
+**原文**（`requirements/CIS341-Project2-2627.md` A.2 開頭，L315）：
+
+> The data extra is marked per qualifying added photo. To receive marks for any other extra, add at least 50 photos that meet the Extra data criteria. **Use Gradio tabs as shown in Section 5, with mixed photo and video results in Text Search.**
+
+**問題在哪裡**：這句話被放在 A.2 的**開頭前言**，而不是放在 Video search 那一列。前言在整份 rubric 的慣例是「適用於 A.2 全部項目的通則」。所以它可以被讀成三種意思：
+
+| 讀法 | 內容 | 若成立，代價 |
+| --- | --- | --- |
+| **A（最嚴格）** | 要拿任何 extra 的分數，UI 必須有 §5 的分頁結構**而且** Text Search 必須同時回傳照片與影片時刻 | 不做 Extra 8 → Cardo 20 分 + Angus 10 分 + 你 7.5 分，**合計 37.5 分全部歸零** |
+| **B（中等）** | 這句話只在描述 Video search 的介面形式，只有做 Video 時才適用 | 不做 Extra 8 → 沒有任何影響 |
+| **C（最寬鬆）** | 這是「不要把影片另開一個 tab，要放進 Text Search」的**擺放規則**，前提是「你如果有影片」 | 不做 Extra 8 → 沒有任何影響 |
+
+**我查到支持讀法 C 的四個證據**：
+
+1. §5「Tabs for the extra features」L101 的平行句：
+   > Put video retrieval in Text Search **so a user can see photos and video moments in the same results list.**
+   → 同一件事在 §5 是以「**放哪裡**」的語氣寫的，不是「**必須有**」的語氣。A.2 那句像是它的壓縮版。
+2. §5 L99 的門檻句只說「add at least 50 photos that meet the Extra data criteria」，**沒有**提到影片是前置條件。
+3. A.2 L317 寫「**For video search**, apply the maximum for the method and interface shown.」→ 把 video 當成**選項**在討論，不是全體的必要條件。
+4. §5 L101 那張示意圖的說明文字寫「**A still photo stands in for the video frame.**」→ 連講師自己的範例圖都用靜態照片代替影片幀。如果這是硬性要求，這句話不合理。
+
+**我的判斷**：讀法 C 最可能（我給約 75%）。但這是**不對稱賭注**——判斷錯的代價是 37.5 分，判斷對只省 5–8 小時。所以值得問，而且**要今天問**，因為答案會決定 Extra 8 是「可選」還是「必須」。
+
+**建議的問法**（先問隊友，再問講師；英文可直接用）：
+
+> Hi, before we finalise our extras, could we check one sentence in Appendix A.2? It says:
+>
+> *"Use Gradio tabs as shown in Section 5, with mixed photo and video results in Text Search."*
+>
+> We want to be sure whether "mixed photo and video results in Text Search" is **a condition for claiming any extra**, or whether it is only describing **how the video-search extra should be presented if we build it**. In Section 5 the same point is phrased as "Put video retrieval in Text Search so a user can see photos and video moments in the same results list", which reads to us like a placement rule rather than a prerequisite.
+>
+> Our current plan is to claim extras for tagging, quality rating, smart albums and duplicate detection, without building video search. Could you confirm that this does not affect those marks? Thank you.
+
+**為什麼這樣問**：只引原文、指出兩處措辭差異、說明自己的理解、直接問「會不會影響分數」。不要問「是不是必須做影片」——那種問法容易被回「你覺得需要就做」，反而拿不到明確答案。要問的是**「不做會不會扣分」**，這是是非題。
+
+---
+
+# 依組員分工重排
+
+> 規則：**未決定的 Extra 不出現在分工區**。
+> 你本人的 Extra 7／8 目前尚未決定 → 不列入下列分工，只保留在 Part B。
+
+## 我 — Ho Nok Hei（S26202765）
+
+> **分工文件 vs git 實測**：分工文件把你寫成「只做 Extra 1／2／3」，但 git 顯示你另外提交了 Baseline **Step 1 的程式碼**與**整個 Step 4 介面**。詳見 E-0。
+
+### 負責範圍
+
+- **Baseline Step 1**（2.5 分）→ Part A-1（`62cd9d5` 骨架、`scan_gallery`、穩定 ID）
+- **Baseline Step 4 的程式碼**（5 分）→ Part A-4（`20cf069` 的 `ui.py` Text Search 分頁）
+- **Baseline Step 5 的查詢與表格**（與 Cardo 共筆）→ Part A-5
+- **Extra 1 — Extra data**（2.5 分）→ Part B-1
+- **Extra 2 — Tagging**（5 分）→ Part B-2
+- **Extra 3 — Quality rating**（5 分）→ Part B-3
+- **Extra 9／10 的 UI、測試、notebook、截圖**（Angus 寫演算法）→ Part B-9、B-10
+- **Extra 7／8** → 尚未決定，依規則不列入分工
+
+### 待辦事項
+
+- Baseline Step 1
+  - [X] GPU/CPU 偵測與說明
+  - [X] 解壓 50 張、印出數量
+  - [X] 顯示部分照片
+  - [X] 穩定 ID 規則
+- Baseline Step 2（程式碼 `embed.py`／`index.py` 由 **Angus** 提交；下列是你負責的 notebook 呈現與驗證）
+  - [X] EXIF 方向、RGB、前處理、CLIP 編碼
+  - [X] L2 正規化
+  - [X] 印出矩陣形狀並保持列對齊
+  - [X] 存檔／重載一致性展示
+- Baseline Step 3（`search.py` 由 **Angus** 提交；下列是你負責的部分）
+  - [X] 查詢編碼與 cosine similarity
+  - [X] `search()` 回傳 `(path, score)`、空查詢、`k>N`
+  - [X] notebook 內兩個查詢
+  - [ ] **在 notebook 明確展示「只用提供的 50 張」在全新 session 直接呼叫 `search()`**（4 分的防守）
+- Baseline Step 4（`ui.py` 由**你**提交，`20cf069`）
+  - [X] 文字框／Search 按鈕／`gr.Gallery`／呼叫 `search`
+  - [X] 依名次更新、caption 顯示 ID 與相似度
+  - [X] 空查詢清空並提示
+  - [ ] **補「選縮圖看放大檢視與說明」的獨立預覽事件**（目前只有 Gradio 內建 lightbox，0.5 分）
+- Extra 1
+  - [X] 250 張多元相片、`sources.csv`
+  - [X] 建立擴充索引 `artifacts/index_300/`
+  - [ ] 確認 Google Drive／OneDrive 連結講師打得開（`extra.rar` 在 `.gitignore` 範圍內）
+  - [ ] 確認 notebook 有「兩個能找到新增相片的搜尋」
+- Extra 2
+  - [X] 10 個標籤定義、邊界例子、機率轉標籤規則
+  - [X] 300 筆答案依 photo ID 儲存並重用
+  - [X] 50 張人工標註（550/550 格）
+  - [X] 比較表、一致率、分歧與說明
+  - [ ] **讓 `ui.py` 的搜尋結果與預覽顯示已存標籤**（1.5 分，rubric L328）
+    - `src/gallery/ui.py` L19–20 之後加 `from .labels import quality_label, tags`
+    - `format_results()`（L35–45）caption 由 `f"{path.stem} — similarity: {score:.4f}"` 改為加上標籤
+    - 需處理 4 種狀態：有標籤／無肯定標籤／Unrated／`artifacts/decider_results.json` 不存在（fresh Colab）
+    - `tests/test_ui.py` L39 的現有斷言**一定會 fail**，必須同步更新，並補上述 4 個案例
+  - [ ] 在 notebook 展示「一張多標籤」與「一張已檢查但無標籤」的照片
+    - 多標籤範例：`pexels-photo-19310131`（`people` 0.966、`plants` 0.998、`natural_scene` 0.870）
+    - 無標籤範例：`wikimedia-15850605`（2722×3516 清晰標本照，評 3 但零肯定標籤）
+- Extra 3
+  - [X] `choice` 問題、評分選項、Unrated 規則
+  - [X] 評分依 photo ID 儲存
+  - [X] 展示最高與最低評分照片
+  - [ ] **讓 `ui.py` 顯示評分／Unrated**（1.5 分，rubric L331）
+    - 與上一項同一處改動，一起做
+  - [ ] **補「我會給不同評分的例子」討論**（2 分，rubric L332）
+    - cell 34（6.3.5）已做「最高／最低」，缺的是**討論**那半句
+    - 已篩好的候選：`pexels-photo-19310131`
+      - 400×400（全庫最小）、原始 50 張之一、女子背影走在綠葉小徑、**刻意淺景深**
+      - Decider 判 `3：清晰`，但 `clear_3 = 0.4949` vs `some_detail_lost_2 = 0.4839`，差距僅 **0.0110**
+      - 是全 266 張 `score=3` 中最邊緣、且屬於原始 50 張的那一張
+      - 可解釋的原因：模型判的是「主體能否辨認」，中央人物清晰、周圍是刻意失焦；換一次抽樣就可能變 2
+    - 備用素材：`wikimedia-178802800`（近乎全黑，評 1、機率 0.87 → **判得對，不意外**）
+    - 討論文字**必須由你寫**，AI 只能提供資料；若由 AI 代寫，A.1 必須如實揭露
+- 收尾
+  - [ ] 填貢獻表自己那一列
+  - [ ] 維護 A.1 揭露列（目前已 23 列，做新工作要繼續補）
+  - [ ] 確認 `extra.rar` 與來源清單可被講師存取
+
+## 組員 2 — Angus（shing，`angus1244`）
+
+> git 實測：8 筆提交，內容為 `embed.py`／`index.py`／`search.py`（Baseline Step 2–3）、`albums.py`／`duplicates.py`（Extra 9–10 演算法）、`labels.py`。
+> 但分工文件把 Baseline Step 1 也算在他頭上，git 顯示那是你提交的 → 詳見 E-0。
+
+### 負責範圍
+
+- **Baseline Step 2／Step 3 的核心程式碼**（17.5 分）→ Part A-2、A-3
+- **Extra 9 — Smart albums 演算法**（5 分）→ Part B-9
+- **Extra 10 — Finding duplicates 演算法**（5 分）→ Part B-10
+- `labels.py`（標籤／評分的唯讀 API）→ 是 B-2、B-3、B-4 的底層
+
+### 待辦事項
+
+- Baseline Step 2／3
+  - [X] CLIP 編碼、L2 正規化、`(path, score)` 排序、空查詢與大 `k` 邊界
+  - [X] QuickGELU 修正（`pretrained='openai'` 的 GELU 不一致）
+  - [X] `index.py` 支援 repo 外的相片路徑
+  - [ ] **配合確認「fresh Colab 只用 50 張跑 `search()`」的路徑無需改動**（`SearchEngine(index_dir=...)` ＋ `build(photos)` 已存在，只缺 notebook 展示）
+- Extra 9
+  - [X] 從嵌入分群並以相簿瀏覽
+  - [X] 代表縮圖與正確成員
+  - [X] 編號命名、改名後成員不變
+- Extra 10
+  - [X] 嵌入找近似配對、門檻說明
+  - [X] 並排顯示、ID 與分數
+  - [X] 保留建議與理由
+- 揭露
+  - [ ] **補 A.2 的 8 列 AI 揭露**（目前全空，這是 25 分風險的一部分）
+- 待確認
+  - [ ] 由他確認 E-0 表中「Baseline Step 1 是他負責」這條分工記載與 git 不符，一起決定貢獻表怎麼寫
+
+## 組員 3 — Cardo（Chui Lap Tsuen，s24207500）
+
+> **git 實測**：3 筆提交，全部與 `src/gallery/*.py` 無關。
+> `cf45b0b`／`0c218b1` 的內容是：notebook 章節重新編號、在**他自己的 RTX 5060 筆電**上執行並存下輸出、**4 張 Step 5 截圖**（內嵌為 attachment）、非預期結果說明、A.3-5 揭露文字。
+> `3f49337` 是把整個專案 zip 上傳到 repo 根目錄（非程式貢獻，建議之後清掉）。
+> → 他的實際貢獻是 **Step 5 的證據與報告**，不是 Step 4／5 的程式碼。詳見 E-0。
+
+### 負責範圍
+
+- **Baseline Step 5 的證據與報告**（截圖、非預期結果說明、A.3-5 揭露）
+- **Extra 4 — Listings from saved results**（5 分）→ Part B-4
+- **Extra 5 — Uploading photos**（10 分）→ Part B-5
+- **Extra 6 — Search by photo**（5 分）→ Part B-6
+- 合計 **20 分的 Extra，目前實作為 0**
+
+### 待辦事項
+
+- Baseline Step 5（報告部分）
+  - [X] 4 張截圖（含 1 個缺席主題）
+  - [X] 非預期結果說明
+  - [X] A.3-5 揭露
+  - [ ] 補齊 A.3 其餘揭露列（目前只有 A.3-5）
+- Extra 4（❌ 未開始）
+  - [ ] 依已存標籤篩選（2 分）
+  - [ ] 依品質評分排序或篩選（1 分）
+  - [ ] 篩選結果內再做文字搜尋排序（2 分）
+- Extra 5（❌ 未開始）
+  - [ ] 單張上傳：清楚回饋、唯一 ID、重載前後都能搜（4 分）
+  - [ ] 批次上傳：只編碼新照片再加索引（3 分）
+  - [ ] ZIP 匯入走同一批次流程（3 分）
+- Extra 6（❌ 未開始）
+  - [ ] 以圖搜圖（3 分）
+  - [ ] 查詢圖已在圖庫中的決策與展示（2 分）
+- 待確認
+  - [ ] Extra 4/5/6 的實際進度與可完成時間（這是全案最大缺口 20 分）
+  - [ ] **Step 4／5 的程式碼實際是你提交的**，但分工寫成他 → 貢獻表要怎麼寫，需要他同意
+  - [ ] Extra 4/5/6 要動 `ui.py`（你的檔案）→ 誰開分支、誰合併要先講好
+
+---
+
+## 待決事項（尚未有答案，不是我漏寫）
+
+1. **notebook 的 Colab 修法**（見 [COLAB_RISK.md](COLAB_RISK.md) 與 C-0）
+   - 是否新增 cell 0.0（自動 `git clone` + 安裝 + 解壓）並修 cell 0.1
+   - 目標只到 Step 5，還是連 6.x 也要能在 Colab 跑（後者要再加下載 1.06 GB 的 `extra.rar`）
+2. 你本人要不要做 Extra 7（Voice，5 分）與 Extra 8（Video，10 分）？
+   - 分析結論：**7 明顯容易，先做 7**（F-2）
+   - 8 待 7 做完再量剩餘時間決定
+3. A.2 開頭「mixed photo and video results」是否為全體 extras 的前置條件
+   - 我的判斷：讀法 C（只是擺放規則），約 75% 信心
+   - 你已表示「不可能必定要做 video」→ 若要確認，問法見 F-4
+4. Extra 2／3 的證據檔案是否要從 `artifacts/`（不進版控）搬到 `data/annotations/`，或改由 notebook 從 Drive 下載
+5. 貢獻表三列要照 git 寫還是照分工文件寫（E-0）
+6. Cardo 的 20 分實際狀況（下午 3 點 Discord call 會問）
+7. ~~Extra 9/10 的貢獻歸屬~~ → 已確認：Angus 寫模組，你審查 PR 並合併
+8. ~~`extra.rar` 分享連結是否可被講師開啟~~ → 已驗證可公開存取；剩「無痕視窗自己點一次」的保險動作
