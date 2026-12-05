@@ -192,42 +192,44 @@ def build_interface(
             for trigger in (search_button.click, query_box.submit):
                 trigger(fn=run, inputs=query_box, outputs=[gallery, status])
 
-        with gr.Tab("Albums"):
-            albums_state = gr.State(list(albums))
-            gr.Markdown(album_summary(albums))
-            covers = gr.Gallery(
-                value=format_album_covers(albums),
-                label="相簿（代表縮圖）",
-                height=260,
-                columns=5,
-            )
-            with gr.Row():
-                album_picker = gr.Dropdown(
-                    choices=album_choices(albums), label="選擇相簿", value=None, scale=3
+        if albums:
+            with gr.Tab("Albums"):
+                albums_state = gr.State(list(albums))
+                gr.Markdown(album_summary(albums))
+                covers = gr.Gallery(
+                    value=format_album_covers(albums),
+                    label="相簿（代表縮圖）",
+                    height=260,
+                    columns=5,
                 )
-                name_box = gr.Textbox(label="新名稱", placeholder="例如 Seaside", scale=3)
-                rename_button = gr.Button("改名", variant="primary", scale=1)
+                with gr.Row():
+                    album_picker = gr.Dropdown(
+                        choices=album_choices(albums), label="選擇相簿", value=None, scale=3
+                    )
+                    name_box = gr.Textbox(label="新名稱", placeholder="例如 Seaside", scale=3)
+                    rename_button = gr.Button("改名", variant="primary", scale=1)
 
-            members = gr.Gallery(label="相簿成員", height=420, columns=6)
-            album_status = gr.Markdown(PICK_ALBUM_MESSAGE)
+                members = gr.Gallery(label="相簿成員", height=420, columns=6)
+                album_status = gr.Markdown(PICK_ALBUM_MESSAGE)
 
-            album_picker.change(
-                show_album, [albums_state, album_picker], [members, album_status]
-            )
-            rename_button.click(
-                do_rename,
-                [albums_state, album_picker, name_box],
-                [albums_state, covers, album_picker, members, album_status],
-            )
+                album_picker.change(
+                    show_album, [albums_state, album_picker], [members, album_status]
+                )
+                rename_button.click(
+                    do_rename,
+                    [albums_state, album_picker, name_box],
+                    [albums_state, covers, album_picker, members, album_status],
+                )
 
-        with gr.Tab("Duplicates"):
-            gr.Markdown(duplicate_report(duplicates, threshold))
-            gr.Gallery(
-                value=format_duplicate_pairs(duplicates),
-                label="每組最相似的一對（並排比較）",
-                height=420,
-                columns=2,
-                allow_preview=False,
-            )
+        if duplicates:
+            with gr.Tab("Duplicates"):
+                gr.Markdown(duplicate_report(duplicates, threshold))
+                gr.Gallery(
+                    value=format_duplicate_pairs(duplicates),
+                    label="每組最相似的一對（並排比較）",
+                    height=420,
+                    columns=2,
+                    allow_preview=False,
+                )
 
     return demo

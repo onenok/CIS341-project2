@@ -276,11 +276,38 @@
 
 | 優先 | 項目 | 分數影響 | 狀態 |
 | --- | --- | --- | --- |
-| 🔴 **P1** | **只能一個使用者介面** — 目前 `demo`（cell 15）與 `full_demo`（cell 40）是兩個 `gr.Blocks` | 教授明說會不知道評哪個 | 未做 |
-| 🔴 **P1** | **`ui.py` 的 Tab 條件化** — `build_interface()` 無條件建 3 個 Tab，所以 Step 4 的介面有 2 個**空** Tab | Step 4 = 5 分 | 未做 |
+| 🔴 **P1** | **只能一個使用者介面** — ~~`demo`（cell 15）與 `full_demo`（cell 40）是兩個 `gr.Blocks`~~ | 教授明說會不知道評哪個 | ✅ 已完成（條件式啟動 + 統一變數名 `demo`） |
+| 🔴 **P1** | **`ui.py` 的 Tab 條件化** — ~~`build_interface()` 無條件建 3 個 Tab，Step 4 的介面有 2 個空 Tab~~ | Step 4 = 5 分 | ✅ 已完成（`if albums:` / `if duplicates:`） |
 | 🔴 **P1** | **Step 4 四張查詢截圖** — `assets/screenshots/` 只有 albums.png、duplicates.png，沒有四組查詢 | A.1 = 2 分 | 未做（需人工截圖） |
 | 🟡 **P2** | **`artifacts/` 未進版控** — 講師 clone 後 6.3–6.5 跑不了 | Extras 展示 | 未做 |
 | 🟢 **P3** | **Colab 相容** — 已修好且在 Colab 實測通過，只在分支上 | 純備援 | 已完成，待最後 merge |
+
+#### P1「一個介面」的實作方式與驗證
+
+**做法**：Gradio 的 Tab 在 `launch()` 之後才加入**無法保證**反映到已開啟的頁面
+（實測不會拋錯，但頁面不會重建），所以不能等到 6.6 才補資料給 Step 4 那個 app。
+改成**條件式啟動**：
+
+| 位置 | 條件 | 行為 |
+| --- | --- | --- |
+| cell 15（4.1） | `HAS_EXTRAS_INDEX = (ARTIFACT_DIR / "index_300").is_dir()` | 存在 → 只建 `demo` 不 launch；不存在 → `demo.launch()` |
+| cell 40（6.6.1） | 無條件 | 三頁整合介面 `demo`，覆蓋 Step 4 的變數並 launch |
+
+兩格都用同一個變數名 `demo`，所以任何執行路徑下只有一個 app 在跑。
+
+**驗證（實測數字）**：
+
+| 檢查 | 結果 |
+| --- | --- |
+| `build_interface(search)` 的 Tab 數 | **1**（只有 Text Search） |
+| `build_interface(..., albums=[...])` 的 Tab 數 | **2** |
+| 真實 `artifacts/index_300` → 6.4 分群 | 9 本相簿、成員 300/300 |
+| 真實資料 → 6.5 重複偵測 | 1 組 |
+| cell 40 實際建出的 Tab | `['Text Search', 'Albums', 'Duplicates']` |
+| notebook 內 `.launch(` 出現次數 | **2 次**（cell 15 條件內、cell 40 無條件） |
+| 全部 code cell 語法檢查 | **0 錯誤** |
+| `pytest -q` | **81 passed, 5 subtests** |
+| `ruff check src tools` | `ui.py` 通過；`embed.py:67` 是**既有**超長行，非本次改動 |
 
 **決策**：全部在分支 `colab-bootstrap` 上做完 P1、P2，最後**一次** merge 進 `main`。`main` 只被動一次。
 

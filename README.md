@@ -7,10 +7,16 @@
 
 ## 如何執行
 
-全部在本機執行，**不需要 Google Colab**。評分只需要一個使用者介面：
-`submission/CIS341_Group06_Project_Gallery.ipynb` 的 Step 4（Text Search）。
-6.4 / 6.5 的 Albums 與 Duplicates 應該掛在同一個 `gr.Blocks` 上當 Tab，而不是另開一個 app
-——**這部分尚待整併**，見 [docs/TASKS.md](docs/TASKS.md) 的 C-00 優先順序表。
+全部在本機執行，**不需要 Google Colab**。整份 notebook 只會啟動**一個** Gradio 介面
+（教授明確要求不能提交多於一個使用者介面）：
+
+| 執行到哪裡 | 啟動的是 | 分頁 |
+| --- | --- | --- |
+| 只跑到 Step 1–5（沒有 `artifacts/index_300`） | Step 4 的 `demo` | Text Search |
+| 跑完 6.x（有 `artifacts/index_300`） | 6.6 的整合 `demo` | Text Search / Albums / Duplicates |
+
+Step 4 那一格會先看 `artifacts/index_300` 在不在：在就**不啟動**，把介面留給 6.6；
+不在才啟動自己的最小版本。兩條路徑互斥，任何時候都只有一個 URL。
 
 ### 1. 安裝（一次性，約 5 分鐘）
 
