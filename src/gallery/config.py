@@ -17,5 +17,7 @@ INDEX_DIR = ARTIFACT_DIR / "index"
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
+ASR_MODEL_DIR = ARTIFACT_DIR / "whisper"
+
 CLIP_MODEL_NAME = "ViT-B/32"
 EMBEDDING_DIM = 512

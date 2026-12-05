@@ -16,7 +16,7 @@ from typing import Callable, Sequence
 
 import gradio as gr
 
-from . import labels
+from . import labels, voice
 from .albums import Album, find_album, rename_album
 from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
 
@@ -154,8 +154,9 @@ def build_interface(
     albums: Sequence[Album] = (),
     duplicates: Sequence[DuplicateGroup] = (),
     threshold: float = DEFAULT_THRESHOLD,
+    voice_search: bool = False,
 ) -> gr.Blocks:
-    """Build the three-tab interface: text search, smart albums, duplicates.
+    """Build the tabbed interface, adding the extras that were supplied.
 
     Submitting the query box with Enter does the same thing as pressing Search. A
     blank query returns an empty gallery plus an explicit message, so the caller is
@@ -165,11 +166,29 @@ def build_interface(
     selection, and renames in place without touching the members. The Duplicates
     tab lays each group's strongest pair out side by side and states the threshold
     and the keep rule, because a bare list of scores is not an explanation.
+
+    ``voice_search`` adds a Voice Search tab that records a query, transcribes it
+    with Whisper and runs the same text search, showing the transcript so a
+    misheard word can be corrected and searched again.
     """
     def run(query: str) -> tuple[list[tuple[str, str]], str]:
         if not query or not query.strip():
             return [], EMPTY_QUERY_MESSAGE
         return format_results(search(query, k))
+
+    def run_voice(
+        audio_path: str | None,
+    ) -> tuple[str, list[tuple[str, str]], str]:
+        """Transcribe a recording and search with what was heard.
+
+        The transcript is returned to the textbox so the user can see what the app
+        heard, correct a misheard word, and press Search again without recording.
+        """
+        transcript = voice.transcribe(audio_path)
+        if not transcript.usable:
+            return "", [], voice.NO_SPEECH_MESSAGE
+        items, status = format_results(search(transcript.text, k))
+        return transcript.text, items, status
 
     def show_album(state: list[Album], album_id: str | None) -> tuple[list[tuple[str, str]], str]:
         if not album_id:
@@ -198,6 +217,37 @@ def build_interface(
 
             for trigger in (search_button.click, query_box.submit):
                 trigger(fn=run, inputs=query_box, outputs=[gallery, status])
+
+        if voice_search:
+            with gr.Tab("Voice Search"):
+                gr.Markdown(
+                    "錄一段英文查詢，按 **Search** 後由 Whisper 轉成文字，"
+                    "再交給與 Text Search 相同的搜尋。"
+                    "轉錄結果會顯示在下方文字框，聽錯時可以直接改字再按一次 Search。"
+                )
+                with gr.Row():
+                    microphone = gr.Audio(
+                        sources=["microphone", "upload"],
+                        type="filepath",
+                        label="錄音（也可上傳音檔）",
+                    )
+                    with gr.Column():
+                        heard_box = gr.Textbox(
+                            label="聽到的內容",
+                            interactive=True,
+                            placeholder="按 Search 後會填入 Whisper 的轉錄結果",
+                        )
+                        voice_button = gr.Button("Search", variant="primary")
+
+                voice_gallery = gr.Gallery(height=600, columns=k)
+                voice_status = gr.Markdown()
+
+                # 同一個框既顯示轉錄、也接受手改：改完按 Text Search 的 Search 即可比對。
+                voice_button.click(
+                    run_voice,
+                    microphone,
+                    [heard_box, voice_gallery, voice_status],
+                )
 
         if albums:
             with gr.Tab("Albums"):
