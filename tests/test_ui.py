@@ -15,10 +15,13 @@ from gallery.ui import (
     BLANK_NAME_MESSAGE,
     NO_ALBUMS_MESSAGE,
     NO_DUPLICATES_MESSAGE,
+    NO_TAGS_LABEL,
+    NOT_LABELLED_LABEL,
     PICK_ALBUM_MESSAGE,
     UNRATED_LABEL,
     album_choices,
     album_summary,
+    describe_labels,
     duplicate_report,
     format_album_covers,
     format_album_members,
@@ -33,20 +36,76 @@ def photos(count: int) -> list[Photo]:
     return [Photo(photo_id=f"p{i}", path=Path(f"p{i}.jpeg")) for i in range(count)]
 
 
+def fixed_lookup(table: dict[str, tuple[str, str]]):
+    """Return a lookup that answers from a dict, so captions are pinned by the test."""
+
+    def lookup(photo_id: str) -> tuple[str, str] | None:
+        return table.get(photo_id)
+
+    return lookup
+
+
 class FormatResultsTests(unittest.TestCase):
-    """Step 4's caption rule: the ID, the score and the quality rating must be visible."""
+    """Step 4's caption rule plus both extras' "show the saved answer" rule."""
 
     def test_scores_are_rendered_with_four_decimals(self) -> None:
         """A score is shown as text, not hidden in the widget."""
-        items, status = format_results([(Path("a/b.jpeg"), 0.8333333)])
-        self.assertEqual(items, [("a\\b.jpeg", "b — similarity: 0.8333｜Unrated")])
+        items, status = format_results([(Path("a/b.jpeg"), 0.8333333)], lookup=lambda _: None)
+        self.assertEqual(
+            items,
+            [("a\\b.jpeg", f"b — similarity: 0.8333｜{UNRATED_LABEL}｜{NOT_LABELLED_LABEL}")],
+        )
         self.assertIn("1 result", status)
 
-    def test_photos_without_a_stored_rating_say_unrated(self) -> None:
+    def test_photos_without_a_stored_answer_say_unrated(self) -> None:
         """A photo with no Decider answer is labelled, not silently omitted."""
+        def lookup(_: str) -> None:
+            return None
+
+        items, _ = format_results([(Path("data/photos/nope.jpeg"), 0.5)], lookup=lookup)
+        self.assertIn(f"｜{UNRATED_LABEL}｜{NOT_LABELLED_LABEL}", items[0][1])
+
+    def test_confirmed_tags_appear_in_the_caption(self) -> None:
+        """The saved tags are shown beside ordinary results, not only in their own tab."""
+        lookup = fixed_lookup({"p1": ("3：清晰", "animals、plants")})
+        items, _ = format_results([(Path("p1.jpeg"), 0.9)], lookup=lookup)
+        self.assertTrue(items[0][1].endswith("｜3：清晰｜animals、plants"))
+
+    def test_rated_photo_without_tags_says_no_tags(self) -> None:
+        """Checked but tagless is a different state from never checked."""
+        lookup = fixed_lookup({"p1": ("3：清晰", NO_TAGS_LABEL)})
+        items, _ = format_results([(Path("p1.jpeg"), 0.9)], lookup=lookup)
+        self.assertTrue(items[0][1].endswith(f"｜3：清晰｜{NO_TAGS_LABEL}"))
+
+    def test_rated_photo_without_a_quality_answer_says_unrated(self) -> None:
+        """A Decider answer that carried no rating still shows the tags and says Unrated."""
+        lookup = fixed_lookup({"p1": (UNRATED_LABEL, "people")})
+        items, _ = format_results([(Path("p1.jpeg"), 0.9)], lookup=lookup)
+        self.assertTrue(items[0][1].endswith(f"｜{UNRATED_LABEL}｜people"))
+
+
+class DescribeLabelsTests(unittest.TestCase):
+    """The production lookup must read the shared Decider cache, not the test's opinion."""
+
+    def setUp(self) -> None:
+        """Start from a clean cache so a missing file is exercised too."""
         labels.reset_cache()
-        items, _ = format_results([(Path("data/photos/definitely-not-cached.jpeg"), 0.5)])
-        self.assertTrue(items[0][1].endswith(f"｜{UNRATED_LABEL}"))
+
+    def test_unknown_photo_returns_none(self) -> None:
+        """A photo the cache has never seen returns None rather than an empty pair."""
+        self.assertIsNone(describe_labels("definitely-not-a-cached-photo"))
+
+    def test_cached_photo_returns_a_rating_and_a_tag_summary(self) -> None:
+        """When the cache is present every answer carries both halves of the caption."""
+        cached = sorted(labels.photo_ids())
+        if not cached:
+            self.skipTest("artifacts/decider_results.json 不存在（fresh checkout）")
+        for photo_id in cached[:20]:
+            found = describe_labels(photo_id)
+            self.assertIsNotNone(found)
+            rating, tag_summary = found
+            self.assertTrue(rating)
+            self.assertTrue(tag_summary)
 
 
 class AlbumsTabTests(unittest.TestCase):

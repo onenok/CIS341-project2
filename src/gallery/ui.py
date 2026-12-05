@@ -22,6 +22,8 @@ from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
 
 #: ``(query, k) -> [(path, score), ...]``, best match first.
 SearchFn = Callable[[str, int], Sequence[tuple[Path, float]]]
+#: ``photo_id -> (rating text, tag summary)``; ``None`` means the photo was never rated.
+LabelLookup = Callable[[str], "tuple[str, str] | None"]
 
 EMPTY_QUERY_MESSAGE = "請輸入描述再按 Search；空白查詢會清除結果。"
 NO_ALBUMS_MESSAGE = "索引為空，尚未分群；請先執行建立索引的儲存格。"
@@ -33,21 +35,49 @@ BLANK_NAME_MESSAGE = "相簿名稱不能空白。"
 PICK_ALBUM_MESSAGE = "請從上方選一個相簿。"
 #: Shown in a caption when the Decider cache holds no answer for that photo.
 UNRATED_LABEL = "Unrated"
+#: Shown when the Decider looked at the photo and confirmed no tag above the threshold.
+NO_TAGS_LABEL = "無標籤"
+#: Shown when the photo was never sent to the Decider at all.
+NOT_LABELLED_LABEL = "未標註"
 
 
-def format_results(results: Sequence[tuple[Path, float]]) -> tuple[list[tuple[str, str]], str]:
+def describe_labels(photo_id: str) -> tuple[str, str] | None:
+    """Return ``(rating, tag summary)`` for a photo, or None when it has no stored answer.
+
+    Rating and tags are resolved independently: a photo can carry a quality rating and
+    still have no confirmed tag, and that case has to read as "checked, none found"
+    rather than being confused with "never checked".
+    """
+    if labels.assessment(photo_id) is None:
+        return None
+    rating = labels.quality_label(photo_id) or UNRATED_LABEL
+    confirmed = sorted(labels.tags(photo_id))
+    return rating, "、".join(confirmed) if confirmed else NO_TAGS_LABEL
+
+
+def format_results(
+    results: Sequence[tuple[Path, float]],
+    *,
+    lookup: LabelLookup = describe_labels,
+) -> tuple[list[tuple[str, str]], str]:
     """Turn ``(path, score)`` pairs into gallery items plus a status line.
 
     Each gallery item is ``(image_path, caption)``. The caption carries the photo ID,
-    the similarity score and the stored quality rating: Step 4 requires the ID and the
-    score to be visible, and the rating has to appear beside ordinary results rather
-    than only in the Extras section. A photo with no stored answer is labelled
-    ``Unrated`` instead of being hidden, so a missing cache is visible, not silent.
+    the similarity score, the stored quality rating and the stored tags: Step 4 needs
+    the ID and the score visible, and both extras require the saved answer to appear
+    beside ordinary results instead of only inside their own tab. A photo with no
+    stored answer still appears, labelled ``Unrated``, so a missing cache is visible
+    rather than silent.
+
+    ``lookup`` is injectable so tests can pin the caption without touching the shared
+    Decider cache; production callers use :func:`describe_labels`.
     """
     items = []
     for path, score in results:
-        rating = labels.quality_label(path.stem) or UNRATED_LABEL
-        items.append((str(path), f"{path.stem} — similarity: {score:.4f}｜{rating}"))
+        found = lookup(path.stem)
+        rating, tag_summary = found if found else (UNRATED_LABEL, NOT_LABELLED_LABEL)
+        caption = f"{path.stem} — similarity: {score:.4f}｜{rating}｜{tag_summary}"
+        items.append((str(path), caption))
     status = f"Showing {len(items)} result(s)." if items else EMPTY_QUERY_MESSAGE
     return items, status
 
@@ -65,8 +95,16 @@ def album_choices(albums: Sequence[Album]) -> list[tuple[str, str]]:
 
 
 def format_album_members(album: Album) -> tuple[list[tuple[str, str]], str]:
-    """Return every member of one album as gallery items plus a status line."""
-    items = [(str(photo.path), photo.photo_id) for photo in album.members]
+    """Return every member of one album as gallery items plus a status line.
+
+    Member captions carry the same rating and tag summary as search results, because
+    the extras require the saved answer to be visible in previews too.
+    """
+    items = []
+    for photo in album.members:
+        found = describe_labels(photo.photo_id)
+        suffix = f"｜{found[0]}｜{found[1]}" if found else ""
+        items.append((str(photo.path), f"{photo.photo_id}{suffix}"))
     status = (
         f"**{album.name}** 共 {len(album)} 張，"
         f"代表縮圖是離群心最近的成員（{album.cover.photo_id}）。"
