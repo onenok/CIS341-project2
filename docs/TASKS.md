@@ -1,6 +1,7 @@
 # CIS341 Project 2 — 完整任務清單
 
-> 建立日期：2026-12-05 ｜ 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
+> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-05 20:50**（Extra 7 語音搜尋完成、B-2/B-3 顯示缺口已補、A.1 揭露補到 26 列）
+> 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
 >
 > **狀態標記說明**
 >
@@ -29,6 +30,71 @@
 → 本檔一律用 **Part A / B / C / D**，不再使用「Part 1/2/3」指稱工作包。
 
 （若必須引用早期方案，寫成 **Work Package ①（向量核心）／②（多模態與資料）／③（介面與測試）**。）
+
+---
+
+# 尚未完成總表（先看這一節）
+
+> 2026-12-05 20:55 實測。**按「距離截止還剩多少時間」與「分數」排序**，不按章節順序。
+
+## 一、你自己的（可以直接動手）
+
+| # | 項目 | 分數 | 預估 | 依據 | 阻塞 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | **需要先做檢閱頁**（見下） |
+| 2 | **`ui.py` 顯示已存標籤** | +1.5 | 0.5 h | rubric L328 | 無 |
+| 3 | **notebook 展示多標籤／無標籤各一張** | （與 2 同一列） | 0.2 h | rubric L328 | 無 |
+| 4 | **Step 3 的 50 張 fresh-session 示範格** | +4（防守） | 0.3 h | rubric A-3 | 無（機制已有） |
+| 5 | **Step 4 的獨立放大預覽面板** | +0.5 | 0.5 h | rubric A-4 | 無 |
+| 6 | **填貢獻表**（cell 0 三列） | 屬 A.1 揭露風險 | 0.5 h | 規格 §2 | 要先和 Angus／Cardo 對 E-0 |
+| 7 | **A.1 繼續補列** | — | 隨時 | 規格 A.4 | 無 |
+
+小計：**+8 分**，約 **2.5 小時**。
+
+### 6.3.7 的前置工作：評級檢閱頁（目前完全沒有）
+
+使用者已明確要求「先能看到所有圖片以及他所有的評級」才寫討論。需要的東西：
+
+```python
+# 資料在 artifacts/decider_results.json
+rec["raw_response"]["answers"]["quality"]
+# {"type": "choice", "choice": "clear_3",
+#  "probabilities": {"clear_3": ..., "some_detail_lost_2": ..., "hard_to_make_out_1": ...},
+#  "confidence": 0.8947...}
+LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
+```
+
+- 300 張按評級分三組顯示（266 / 33 / 1）
+- 每張要能看到：圖片、`photo_id`、評級、`confidence`、三個機率
+- 建議加排序：按 `confidence` 由低到高（低信心 = 最可能「意外」）
+- 已知低信心 19 張 `confidence < 0.30`、最低 0.123
+- **討論文字必須使用者本人寫**；若由 AI 代寫，A.1 必須如實揭露
+
+## 二、組員的（你只能追，不能替他做）
+
+| # | 項目 | 分數 | 負責人 | 狀態 |
+| --- | --- | --- | --- | --- |
+| 8 | **Extra 4 / 5 / 6** | **20** | Cardo | ❌ 零進度，`src/gallery/` 無對應模組 |
+| 9 | **A.2 的 8 列 AI 揭露** | 屬 25 分風險 | Angus | ❌ 全空 |
+| 10 | **A.3 其餘揭露列** | 屬 25 分風險 | Cardo | ⚠️ 只有 A.3-5 |
+| 11 | E-0 貢獻表寫法的三方對齊 | 屬簡報 12 分 | 三人 | ❓ 未談 |
+
+## 三、決定題（不決定就會卡住）
+
+| # | 問題 | 影響 | 期限 |
+| --- | --- | --- | --- |
+| 12 | A.2「mixed photo and video」是否為全體 extras 前置 | **37.5 分**（讀法 A 成立的話） | 12/06 前問講師 |
+| 13 | 要不要做 Extra 8（Video） | +最多 10 | 12/06 |
+| 14 | `artifacts/` 的 Decider 證據要不要另附或上 Drive | B-2／B-3 的可查核性 | 12/13 前 |
+| 15 | `colab-bootstrap` 要不要 merge | +4 備援 | 12/13 前 |
+
+## 四、明確「不用做」的（別浪費時間）
+
+- ❌ **不需要 Colab**（教授 2026-12-05 回信：文件清楚到能在他電腦跑即可）
+- ❌ **不需要 `ffmpeg` CLI**（faster-whisper 走 PyAV，已實測）
+- ❌ **不需要更大/更好的 Whisper 模型**（`I'll rat the father` 這類錯誤聲學上無解，加大模型不會修好）
+- ✅ **Extra 7 已完成，不要重做**
+- ⚠️ **不要 `git add` `data/photos/`、`data/extra/`、`artifacts/`**
 
 ---
 
@@ -81,7 +147,8 @@
 - **講師在全新 Colab session 用自訂查詢直接呼叫 `search()`（A.1 同一列，三項合計 4 分）**
   - 必須在 Gradio 啟動前就能運作
   - 若 app 使用擴充圖庫，需展示如何只選出提供的 50 張做這項測試
-    - 現況 ⚠️ — 程式路徑存在（`SearchEngine(index_dir=...)` 搭配 `scan_gallery(PHOTO_DIR)` 可只用 50 張），但**未在 notebook 中明確展示**
+    - 現況 ⚠️ — 機制已確認存在（2026-12-05 複查 `search.py:ensure()`）：沒有索引時會 `build()` → `scan_gallery()` 預設只掃 `data/photos/`（50 張）→ 自動 `save()`；且 cell 12 的 `search()` 用預設 `INDEX_DIR = artifacts/index`，實測該檔 102528 bytes = **50 × 512 × float32 + header**，確實是 50 張
+    - **但 notebook 沒有任何一格示範或斷言這件事**（沒有「在空目錄重建」的證據，也沒有印出 `len(engine.photos) == 50`）
     - **這是 baseline 區塊內唯一能整段歸零的項目**，且沒有任何 extra 可以替代
 
 ### A-4. Step 4：基礎介面（5 分）
@@ -141,7 +208,10 @@
   - ✅ `data/extra/sources.csv` 272 列資料（273 列含表頭），欄位 `photo_id / page_id / topic_key / topic_label / commons_title / source_url`
   - ✅ 相片已建立索引 → `artifacts/index_300/`（300 列嵌入）
   - ❓ **`extra.rar` 位置在 `data/extra/`（1.06 GB），該資料夾被 `.gitignore` 排除** → 檔案在本機存在，但不在版控內；分享連結必須另外確認
-  - ⚠️ notebook 是否真的有「兩個能找到新增相片的搜尋」需人工核對（cell 6.2 有擴充索引與搜尋）
+  - ✅ **「兩個能找到新增相片的搜尋」實際存在**（2026-12-05 核對 cell 21）：
+    - 查詢 `a university science faculty building` 與 `a church building in a landscape`
+    - 每個查詢都斷言前 5 名**至少有一張來自 `data/extra/`**（`path.is_relative_to(EXTRA_DIR)`），沒過就 `AssertionError`
+    - 也印出排名、相似度與縮圖，並彙總成 DataFrame
 
 ### B-2. Extra 2 — Tagging（5 分）
 
@@ -156,7 +226,8 @@
   - 展示一張多標籤的照片、一張已檢查但無標籤的照片
     - 儲存 ✅ — `artifacts/decider_results.json` 實測 **300 筆**，`schema_version: 1`
     - 讀取 API ✅ — `labels.py` 的 `tags()` / `has_labels()` / `uncertain_tags()`
-    - **顯示 ❌ — `ui.py:35 format_results()` 的 caption 只有 `f"{path.stem} — similarity: {score:.4f}"`，完全沒引用 `labels.py`**
+    - **顯示 ✅ — `ui.py:format_results()` 的 caption 現為 `ID — similarity: 分數｜評級`，接上 `labels.quality_label()`；缺檔回 `Unrated` 不報錯（commit `95c7817`）**
+    - ⚠️ **標籤本身仍未顯示**：caption 只帶品質評級，沒帶 `labels.tags()`。rubric L328 那句是「results and previews show the saved tags」，所以這 1.5 分**只能算部分**
     - 展示多標籤／無標籤 ❌ — notebook 未見對應輸出
 - 人工標註比對（A.2 同一列，三項**合計 2 分**）
   - 不看 Decider 答案，先自己標註 50 張提供的照片
@@ -175,10 +246,14 @@
     - 現況 ✅ — `decider.py` 內有 quality choice 問題與 Unrated 規則
 - 儲存與**顯示**（A.2 同一列，兩項**合計 1.5 分**）
   - 答案與評分依 photo ID 儲存
-  - **一般搜尋結果與預覽要顯示評分或 Unrated 狀態** → ❌ 同 B-2 的顯示缺口，同在 `ui.py`
-- 高低分與意外案例（A.2 同一列，兩項**合計 2 分**）
+  - **一般搜尋結果與預覽要顯示評分或 Unrated 狀態 → ✅ 已完成（commit `95c7817`）**
+    - `format_results()` 的 caption 為 `ID — similarity: 分數｜3：清晰`，沒有 Decider 答案的相片顯示 `Unrated`
+    - 實測：`b — similarity: 0.8333｜Unrated`；`tests/test_ui.py` 兩個斷言鎖住這行為
+  - 高低分與意外案例（A.2 同一列，兩項**合計 2 分**）
   - 展示最高與最低評分的照片 → ✅ cell 6.3.5
-  - **討論你會給不同評分的例子** → ❌ notebook 6.3.5 之後直接接 6.4，**沒有這段 markdown**
+  - **討論你會給不同評分的例子** → ❌ **仍缺，這是 B-3 唯一還沒拿的 2 分**
+    - notebook 6.3.7 目前只有「本節待補」佔位
+    - 阻塞原因：需要先做出能逐張檢視 300 張相片與評級的分頁，由使用者本人看完再自己寫
     - 規格舉例：「模型是否因為背景模糊而壓低分數，但主體其實很清楚？」
 
 ### B-4. Extra 4 — Listings from saved results（5 分）
@@ -202,17 +277,22 @@
 
 ### B-7. Extra 7 — Voice search（5 分）
 
-- 一鍵從錄音到結果（2 分）→ ❌ 未實作
-- 向使用者顯示轉錄文字（1 分）→ ❌
-- 展示一次誤聽或品質不佳的請求並解釋原因（2 分）→ ❌
-- 現況：`pyproject.toml` **無 whisper 或任何 ASR 依賴**；全庫無語音相關程式碼
-- 注意：規格 §3 要求語音查詢使用**英文**
-- 環境實測（2026-12-05）
-  - 未安裝：`openai-whisper`、`faster-whisper`、`transformers`、`torchaudio`、`soundfile`、`librosa`
-  - **`ffmpeg` 與 `ffprobe` 都不在 PATH**（`C:\Program Files\7-Zip` 有、ffmpeg 沒有）
-  - 音訊裝置清單裡**沒有明確的實體麥克風**，只有虛擬裝置（Voicemod、Voicemeeter VAIO、Krisp、Steam Streaming Microphone、Iriun Webcam、THX Spatial、NVIDIA Virtual Audio）
-  - → 但 `gr.Audio(sources=["microphone"])` 是**在瀏覽器端收音**，不是 Python 端讀裝置；所以麥克風問題影響的是「你自己錄示範音檔」，不影響講師在 Colab 用 share link 執行
-  - 規格註明「The transcription lab will be available before the first submission deadline」→ 學校會提供轉錄環境，實際成本可能比自力安裝低
+- 一鍵從錄音到結果（2 分）→ ✅ `ui.py` 的 Voice Search 分頁，一個 Search 按鈕走完錄音→轉錄→搜尋
+- 向使用者顯示轉錄文字（1 分）→ ✅ 轉錄填進可編輯的 `heard_box`，使用者看得到、改得動
+- 展示一次誤聽或品質不佳的請求並解釋原因（2 分）→ ✅ 三段對照錄音 + 真人錄音的 `I'll rat the father`
+- 現況 ✅ — `src/gallery/voice.py`（`pick_backend()`／`load_model()`／`transcribe()`）、`ui.py` Voice Search 分頁、`tests/test_voice.py`（6 個測試）、`data/voice/`（4 段錄音）、`assets/screenshots/voice_search.png`
+  - 依賴：`faster-whisper>=1.2,<1.3` ＋ **`av>=12,<13`**
+    - 為什麼要釘 `av` 上界：faster-whisper 1.2.1 仍呼叫 `av.open(metadata_errors=...)`，但它只宣告 `av>=11`；PyAV 13.0 已移除該參數 → 不釘就會裝到 av 19.0.2，每次轉錄都 `TypeError`
+    - 實測 av 12.3.0 仍有該參數、端到端轉錄正常
+  - 模型快取在 `artifacts/whisper`（約 484 MB，不進版控），首次執行需下載
+  - 效能實測（5 秒音訊、模型已載入）：CPU int8 **6.26 秒**（0.8x realtime）、CUDA fp16 **1.69 秒**（3.0x realtime）
+  - 實測四種失敗型態：
+    - 真人 3.48 秒 → `I'll rat the father`，第 1 名松鼠 0.2188、第 1–2 名差距 **0.0053**
+    - 合成正常 1.64 秒 → `A red flower.`，紅花 0.3090、差距 0.0981（對照組）
+    - 合成最快 0.92 秒 → `A Ritz Lauer.`，紅花 0.2589、差距 **0.0000**（排序還在、把握度沒了）
+    - 同音 1.59 秒 → `A red floor`，紅花 0.2446、差距 0.0008
+  - 修正路徑：`I'll rat the father` 改回 `a red flower`，差距 **0.0053 → 0.1049**（約 20 倍）
+  - ⚠️ 唯一缺口：`assets/screenshots/voice_search.png` 裡的截圖是**真人錄音那次**，但錄音波形時間軸顯示 0:03；若講師要求「原始音檔」，`data/voice/red_flower_mic.wav` 已在版控內
 
 ### B-8. Extra 8 — Video search（10 分）
 
@@ -271,30 +351,32 @@
 ### C-00. 優先順序（2026-12-05 教授回信後重排）
 
 教授原話：
+
 > "As long as your **documentation and instructions are clear enough to let me run your demo on my computer** it will be fine."
 > "However, an **all-in-one interface is required**... You should **avoid submit more than one user interface**. Otherwise **I will not know which to grade**."
 
-| 優先 | 項目 | 分數影響 | 狀態 |
-| --- | --- | --- | --- |
-| 🔴 **P1** | **只能一個使用者介面** — ~~`demo`（cell 15）與 `full_demo`（cell 40）是兩個 `gr.Blocks`~~ | 教授明說會不知道評哪個 | ✅ 已完成（條件式啟動 + 統一變數名 `demo`） |
-| 🔴 **P1** | **`ui.py` 的 Tab 條件化** — ~~`build_interface()` 無條件建 3 個 Tab，Step 4 的介面有 2 個空 Tab~~ | Step 4 = 5 分 | ✅ 已完成（`if albums:` / `if duplicates:`） |
-| ✅ **P1** | **Step 4 四張查詢截圖** — ~~誤判為不存在~~，實際以附件嵌在 cell 16 | Step 4 = 2 分 | ✅ 已存在，不需重截 |
-| 🟡 **P2** | **`artifacts/` 未進版控** — 講師 clone 後 6.3–6.5 跑不了 | Extras 展示 | 未做 |
-| 🟢 **P3** | **Colab 相容** — 已修好且在 Colab 實測通過，只在分支上 | 純備援 | 已完成，待最後 merge |
+| 優先            | 項目                                                                                                          | 分數影響               | 狀態                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------ |
+| 🔴 **P1** | **只能一個使用者介面** — ~~`demo`（cell 15）與 `full_demo`（cell 40）是兩個 `gr.Blocks`~~       | 教授明說會不知道評哪個 | ✅ 已完成（條件式啟動 + 統一變數名 `demo`）    |
+| 🔴 **P1** | **`ui.py` 的 Tab 條件化** — ~~`build_interface()` 無條件建 3 個 Tab，Step 4 的介面有 2 個空 Tab~~ | Step 4 = 5 分          | ✅ 已完成（`if albums:` / `if duplicates:`） |
+| ✅ **P1** | **Step 4 四張查詢截圖** — ~~誤判為不存在~~，實際以附件嵌在 cell 16                                    | Step 4 = 2 分          | ✅ 已存在，不需重截                              |
+| 🟡 **P2** | **`artifacts/` 未進版控** — 講師 clone 後 6.3–6.5 跑不了                                            | Extras 展示            | 未做                                             |
+| 🟢 **P3** | **Colab 相容** — 已修好且在 Colab 實測通過，只在分支上                                                 | 純備援                 | 已完成，待最後 merge                             |
 
 #### Step 4 的四張截圖：已存在（不需重截）
 
 原本記為「未做」，是**誤判** —— 只查了 `assets/screenshots/`（只有 albums.png、duplicates.png），
 沒去讀 notebook 的 `attachments`。實際位置是**以附件嵌在 cell 16**，dev 與 submission 兩份都有。
 
-| 檔名 | 查詢 | 類型 | 尺寸 | 驗證 |
-| --- | --- | --- | --- | --- |
-| `step5-q1.png` | `a person playing guitar` | 單一明確 | 1766×571 | PNG 有效、可讀 |
+| 檔名             | 查詢                          | 類型                                     | 尺寸      | 驗證           |
+| ---------------- | ----------------------------- | ---------------------------------------- | --------- | -------------- |
+| `step5-q1.png` | `a person playing guitar`   | 單一明確                                 | 1766×571 | PNG 有效、可讀 |
 | `step5-q3.png` | `a Border Collie in forest` | 單一明確（與直接呼叫 `search()` 對照） | 1747×562 | PNG 有效、可讀 |
-| `step5-q5.png` | `a dog` | 多重匹配 | 1748×567 | PNG 有效、可讀 |
-| `step5-q8.png` | `a cosplayer` | **缺席主題** | 1763×577 | PNG 有效、可讀 |
+| `step5-q5.png` | `a dog`                     | 多重匹配                                 | 1748×567 | PNG 有效、可讀 |
+| `step5-q8.png` | `a cosplayer`               | **缺席主題**                       | 1763×577 | PNG 有效、可讀 |
 
 requirement 明確允許重複使用（L65）：
+
 > "The four screenshots in Step 5 also serve as evidence for Step 4."
 
 對應評分列：Step 4「Readable screenshots of four requests, including one whose subject is missing」= 2 分。
@@ -310,26 +392,26 @@ similarity 小數與個別名次與現行索引有微差。notebook 的 cell 16 
 （實測不會拋錯，但頁面不會重建），所以不能等到 6.6 才補資料給 Step 4 那個 app。
 改成**條件式啟動**：
 
-| 位置 | 條件 | 行為 |
-| --- | --- | --- |
-| cell 15（4.1） | `HAS_EXTRAS_INDEX = (ARTIFACT_DIR / "index_300").is_dir()` | 存在 → 只建 `demo` 不 launch；不存在 → `demo.launch()` |
-| cell 40（6.6.1） | 無條件 | 三頁整合介面 `demo`，覆蓋 Step 4 的變數並 launch |
+| 位置             | 條件                                                         | 行為                                                         |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| cell 15（4.1）   | `HAS_EXTRAS_INDEX = (ARTIFACT_DIR / "index_300").is_dir()` | 存在 → 只建 `demo` 不 launch；不存在 → `demo.launch()` |
+| cell 40（6.6.1） | 無條件                                                       | 三頁整合介面 `demo`，覆蓋 Step 4 的變數並 launch           |
 
 兩格都用同一個變數名 `demo`，所以任何執行路徑下只有一個 app 在跑。
 
 **驗證（實測數字）**：
 
-| 檢查 | 結果 |
-| --- | --- |
-| `build_interface(search)` 的 Tab 數 | **1**（只有 Text Search） |
-| `build_interface(..., albums=[...])` 的 Tab 數 | **2** |
-| 真實 `artifacts/index_300` → 6.4 分群 | 9 本相簿、成員 300/300 |
-| 真實資料 → 6.5 重複偵測 | 1 組 |
-| cell 40 實際建出的 Tab | `['Text Search', 'Albums', 'Duplicates']` |
-| notebook 內 `.launch(` 出現次數 | **2 次**（cell 15 條件內、cell 40 無條件） |
-| 全部 code cell 語法檢查 | **0 錯誤** |
-| `pytest -q` | **81 passed, 5 subtests** |
-| `ruff check src tools` | `ui.py` 通過；`embed.py:67` 是**既有**超長行，非本次改動 |
+| 檢查                                             | 結果                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| `build_interface(search)` 的 Tab 數            | **1**（只有 Text Search）                                    |
+| `build_interface(..., albums=[...])` 的 Tab 數 | **2**                                                        |
+| 真實 `artifacts/index_300` → 6.4 分群         | 9 本相簿、成員 300/300                                             |
+| 真實資料 → 6.5 重複偵測                         | 1 組                                                               |
+| cell 40 實際建出的 Tab                           | `['Text Search', 'Albums', 'Duplicates']`                        |
+| notebook 內 `.launch(` 出現次數                | **2 次**（cell 15 條件內、cell 40 無條件）                   |
+| 全部 code cell 語法檢查                          | **0 錯誤**                                                   |
+| `pytest -q`                                    | **81 passed, 5 subtests**                                    |
+| `ruff check src tools`                         | `ui.py` 通過；`embed.py:67` 是**既有**超長行，非本次改動 |
 
 **決策**：全部在分支 `colab-bootstrap` 上做完 P1、P2，最後**一次** merge 進 `main`。`main` 只被動一次。
 
@@ -337,16 +419,16 @@ similarity 小數與個別名次與現行索引有微差。notebook 的 cell 16 
 
 ### C-00b. 延後清單（已記錄，暫不處理）
 
-| 項目 | 為何延後 |
-| --- | --- |
-| merge `colab-bootstrap` 進 `main` | 等 P1、P2 都做完再一次合併，避免 `main` 被動兩次 |
-| 6.2 的「缺資料就跳過」護欄 | 教授在他電腦跑，本機有完整資料，不會踩到；只有 Colab 才需要 |
-| `find_project_root()` 加存在性檢查 | `artifacts/.gitkeep` 讓路徑必然存在，防禦是多餘的 |
-| Step 3 防守格在 Colab 的額外驗證 | Colab 已降級為備援 |
-| A.2「mixed photo and video」的適用範圍 | 使用者已決定「不可能必定要做 video」 |
-| Cardo 的 Extra 4/5/6 進度 | 待 Discord 確認 |
-| 意外評級討論文字 | 必須使用者自己寫 |
-| `dist/` 打包腳本 | README 已改為不宣稱有這個功能 |
+| 項目                                            | 為何延後                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| merge `colab-bootstrap` 進 `main`           | 等 P1、P2 都做完再一次合併，避免 `main` 被動兩次                                                  |
+| 6.2 的「缺資料就跳過」護欄                      | 教授在他電腦跑，本機有完整資料，不會踩到；只有 Colab 才需要                                         |
+| `find_project_root()` 加存在性檢查            | `artifacts/.gitkeep` 讓路徑必然存在，防禦是多餘的                                                 |
+| Step 3 防守格在 Colab 的額外驗證                | Colab 已降級為備援                                                                                  |
+| A.2「mixed photo and video」的適用範圍          | 使用者已決定「不可能必定要做 video」                                                                |
+| Cardo 的 Extra 4/5/6 進度                       | 待 Discord 確認                                                                                     |
+| ~~意外評級討論文字~~                            | **不再延後**：F-1 第 3 項，優先度已提高；但仍必須使用者自己寫                                        |
+| `dist/` 打包腳本                              | README 已改為不宣稱有這個功能                                                                       |
 | 啟動時設 `HF_HUB_OFFLINE=1`（快取已有權重時） | 只影響本機啟動速度，不影響評分；且教授電腦首次執行時快取是空的，強制 offline 會直接失敗。見下方說明 |
 
 #### 啟動時的 HuggingFace 連網探測（2026-12-05 實測）
@@ -359,12 +441,12 @@ similarity 小數與個別名次與現行索引有微差。notebook 的 cell 16 
 
 同一格的正常耗時（組長機器、快取已存在、GTX 1650）：
 
-| 步驟 | 耗時 |
-| --- | --- |
-| `scan_gallery()` | 0.01 s |
-| `load_encoder()` | 21.6 s |
-| `build_index()` 編碼 50 張 | 1.08 s |
-| **合計** | **22.7 s** |
+| 步驟                         | 耗時             |
+| ---------------------------- | ---------------- |
+| `scan_gallery()`           | 0.01 s           |
+| `load_encoder()`           | 21.6 s           |
+| `build_index()` 編碼 50 張 | 1.08 s           |
+| **合計**               | **22.7 s** |
 
 若要避免，可在 notebook 最前面加：
 
@@ -385,21 +467,22 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 ---
 
 - **C-0. Colab（**已降級為備援**；完整記錄在分支 `colab-bootstrap` 的 `docs/COLAB_RISK.md`）**
+
   - **2026-12-05 教授回信確認**："As long as your documentation and instructions are clear enough to let me run your demo on my computer it will be fine." → **評分不要求 Colab**，演示也改用自己的筆電
   - 因此 Colab 相關工作從「最高優先」降為「備援保險」，真正的高優先項變成 **C-0b 文件可執行性**
   - 已完成（分支 `colab-bootstrap`，commit `e13d391`）：
-    - [x] 新增 cell 0.0：偵測到 Colab 時自動 `git clone --depth 1` → `/content/project2`、`%pip install 'gradio>=5.0,<6' open-clip-torch`、執行 `unpack_sample.py`
-    - [x] cell 0.1 的 `mkdir(exist_ok=True)` → `mkdir(parents=True, exist_ok=True)`
-    - [x] cell 1 的 Colab 說明改成「直接從第一格依序執行」
-    - [x] 實測：全新 Colab 從第一格跑到 Step 5 全綠（使用者 2026-12-05 實測）
+    - [X] 新增 cell 0.0：偵測到 Colab 時自動 `git clone --depth 1` → `/content/project2`、`%pip install 'gradio>=5.0,<6' open-clip-torch`、執行 `unpack_sample.py`
+    - [X] cell 0.1 的 `mkdir(exist_ok=True)` → `mkdir(parents=True, exist_ok=True)`
+    - [X] cell 1 的 Colab 說明改成「直接從第一格依序執行」
+    - [X] 實測：全新 Colab 從第一格跑到 Step 5 全綠（使用者 2026-12-05 實測）
   - 尚未完成：
     - [ ] **merge 進 `main`**（連結釘在 `main`，目前 `main` 仍是舊的壞版本）
     - [ ] repo 維持 public 到評分結束（改成 private 連結立刻失效）
     - [ ] 不要在 Colab 內改 notebook 當作完成（Colab 無法存回 GitHub）
-
 - **C-0b. 文件可執行性（**依教授回信，這是新的最高優先**）**
-  - [x] README 新增「如何執行」：安裝、只跑 Baseline、跑 Extras（含 `extra.rar` Drive 連結）、驗證指令
-  - [x] README 移除不存在的 `dist/` 打包描述
+
+  - [X] README 新增「如何執行」：安裝、只跑 Baseline、跑 Extras（含 `extra.rar` Drive 連結）、驗證指令
+  - [X] README 移除不存在的 `dist/` 打包描述
   - [ ] 用無痕視窗實際走一遍 README 的步驟，確認講師照著做能跑起來
   - [ ] 確認 `extra.rar` 的 Drive 連結不需要登入即可下載
 
@@ -409,9 +492,10 @@ if not os.environ.get("HF_HUB_OFFLINE"):
   - ~~現況 ⚠️ — 實測 `gallery_dev.ipynb` **45 格**、`submission/...ipynb` **46 格**，輸出皆為 106 個 → **交付檔比開發檔新，兩者已不同步~~** 交付檔多出來的那一格儲存格只是用來標記這個是交付檔不要修改, 並不是內容. 但該標註儲存格在遞交的時候需要移除
   - `git status` 只有 `M notebooks/gallery_dev.ipynb` → 開發檔的改動尚未提交
 - notebook 必須**執行並保存輸出**
-  - 現況 ✅ 106 個輸出
+  - 現況 ✅ 24 個 code cell、**85 個輸出**、`execution_count` 1–24 連續（2026-12-05 20:55 實測）
+  - 開發檔與交付檔目前**完全同步**：兩者都是 50 cells / 24 code / 85 outputs / ec 1–24
 - 貢獻表放在 notebook **最上方**（規格 §2）
-  - 現況 ❌ — cell 0 的表格只有「Ho Nok Hei / S26202765」一列，**「負責部分」「已驗證部分」兩欄空白，另兩列完全空白**
+  - 現況 ❌ — cell 0 的表格只有「Ho Nok Hei / S26202765」一列，**「負責部分」「已驗證部分」兩欄空白，另兩列完全空白**（2026-12-05 20:55 複查，仍未填）
 - 說明文字放在相關結果旁邊，截圖放在介面程式碼旁邊
   - 現況 ⚠️ — Step 5 的 4 張截圖內嵌在 cell 16，但 `assets/screenshots/` 只有 albums.png 與 duplicates.png
 - 引用第三方程式碼或參考資料時，在使用的 cell 旁標註
@@ -431,8 +515,11 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 - 若某部分完全由工具寫成，要指出是哪個工具並說明你檢查了什麼
 - 若某部分沒有 AI 協助，也要明說
 - 現況
-  - A.1（Ho Nok Hei，本人）✅ **23 列**（A.1-0 … A.1-22），內容最完整
-  - A.2（組員 2）❌ **8 列全空**（A.2-0 … A.2-7）
+  - A.1（Ho Nok Hei，本人）✅ **26 列**（A.1-0 … A.1-25），內容最完整
+    - A.1-23 = 6.3.5／6.3.6 品質評級顯示（commit `95c7817`）
+    - A.1-24 = Extra 7 語音搜尋（commit `1c64f18`、`b8a5e29`）
+    - A.1-25 = 6.3.7 意外評級討論，**如實寫「尚未開始」**
+  - A.2（組員 2）❌ **8 列全空**（A.2-0 … A.2-7）→ 這是最嚴重的 25 分風險
   - A.3（Cardo）⚠️ 只有 A.3-5 有內容
 - 注意：A.1-17 已自行作廢一組複現不出來的數字，這是**正確做法**（A.4：誠實解釋弱結果可得分）
 
@@ -483,18 +570,18 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 > 依提交作者統計：OneNok_HK 243 筆、angus1244 8 筆、Cardo Chui 2 筆、cardoltChui 1 筆。
 > 這只反映**提交紀錄**，不包含討論、設計、在自己機器上跑 notebook、口頭回饋等未提交的貢獻。
 
-| 工作項目                        | 分工文件說的負責人 | git 實測的提交者                                                                         | 一致？                       |
-| ------------------------------- | ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------- |
-| Baseline Step 1（骨架、掃描、穩定 ID） | Angus（Part 1）    | **你**（`62cd9d5`：`config.py`、`index.py` 的 `scan_gallery`、`ui.py` 骨架）             | ❌ 不一致                    |
-| Baseline Step 2（CLIP 編碼、正規化） | Angus            | **Angus**（`5fb8062`：`embed.py`、`index.py`；`a3ef7a3` QuickGELU 修正）                 | ✅ 一致                      |
-| Baseline Step 3（cosine、`search()`） | Angus          | **Angus**（`5fb8062`：`search.py`）                                                       | ✅ 一致                      |
-| Baseline Step 4（Gradio 介面程式碼）  | Cardo（Part 3）  | **你**（`20cf069`：`src/gallery/ui.py` 的 Text Search 分頁）                             | ❌ 不一致                    |
-| Baseline Step 5（8 組查詢、結果表）   | Cardo            | **你**（`20cf069` 產生查詢與表格）＋ **Cardo**（`0c218b1`、`cf45b0b`：4 張截圖、非預期結果說明、A.3-5 揭露、在他自己的 RTX 5060 上執行） | ⚠️ 拆開的共筆 |
-| Extra 1（250 張資料）           | 你                 | **你**                                                                                   | ✅ 一致                      |
-| Extra 2／3（Decider）           | 你                 | **你**                                                                                   | ✅ 一致                      |
-| Extra 4／5／6                   | Cardo              | 無人（未實作）                                                                           | ❌ 空白                      |
-| Extra 9／10                     | Angus              | **Angus**（`0e22aa8`：`albums.py`、`duplicates.py`）→ **你** 補 UI 分頁、測試、notebook、截圖、bug 修、lint（`61737b9`、`ad095fb`、`2b8e060`、`0746999`、`fdf36f7`、`d135e94`） | ✅ 兩人都真（拆開的共筆） |
-| `labels.py`（標籤／評分唯讀 API）    | 未記載             | **Angus**（`c2a821f`）                                                                   | —                            |
+| 工作項目                                | 分工文件說的負責人 | git 實測的提交者                                                                                                                                                                                               | 一致？                    |
+| --------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Baseline Step 1（骨架、掃描、穩定 ID）  | Angus（Part 1）    | **你**（`62cd9d5`：`config.py`、`index.py` 的 `scan_gallery`、`ui.py` 骨架）                                                                                                                   | ❌ 不一致                 |
+| Baseline Step 2（CLIP 編碼、正規化）    | Angus              | **Angus**（`5fb8062`：`embed.py`、`index.py`；`a3ef7a3` QuickGELU 修正）                                                                                                                         | ✅ 一致                   |
+| Baseline Step 3（cosine、`search()`） | Angus              | **Angus**（`5fb8062`：`search.py`）                                                                                                                                                                  | ✅ 一致                   |
+| Baseline Step 4（Gradio 介面程式碼）    | Cardo（Part 3）    | **你**（`20cf069`：`src/gallery/ui.py` 的 Text Search 分頁）                                                                                                                                         | ❌ 不一致                 |
+| Baseline Step 5（8 組查詢、結果表）     | Cardo              | **你**（`20cf069` 產生查詢與表格）＋ **Cardo**（`0c218b1`、`cf45b0b`：4 張截圖、非預期結果說明、A.3-5 揭露、在他自己的 RTX 5060 上執行）                                                     | ⚠️ 拆開的共筆           |
+| Extra 1（250 張資料）                   | 你                 | **你**                                                                                                                                                                                                   | ✅ 一致                   |
+| Extra 2／3（Decider）                   | 你                 | **你**                                                                                                                                                                                                   | ✅ 一致                   |
+| Extra 4／5／6                           | Cardo              | 無人（未實作）                                                                                                                                                                                                 | ❌ 空白                   |
+| Extra 9／10                             | Angus              | **Angus**（`0e22aa8`：`albums.py`、`duplicates.py`）→ **你** 補 UI 分頁、測試、notebook、截圖、bug 修、lint（`61737b9`、`ad095fb`、`2b8e060`、`0746999`、`fdf36f7`、`d135e94`） | ✅ 兩人都真（拆開的共筆） |
+| `labels.py`（標籤／評分唯讀 API）     | 未記載             | **Angus**（`c2a821f`）                                                                                                                                                                                 | —                        |
 
 **這是本清單裡對你影響最大的一張表。** 原因：
 
@@ -508,33 +595,47 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 
 ### E-1. 現況分數快照
 
-| 區塊            | 滿分 | 實測可拿到  | 缺口                      |
-| --------------- | ---- | ----------- | ------------------------- |
-| Baseline Step 1 | 2.5  | 2.5         | —                        |
-| Baseline Step 2 | 7.5  | 7.5         | —                        |
-| Baseline Step 3 | 10   | 6.0         | fresh Colab 的 4 分未展示 |
-| Baseline Step 4 | 5    | 4.5         | 無獨立放大預覽面板（0.5） |
-| Baseline Step 5 | 5    | 5.0         | —                        |
-| Extra 1         | 2.5  | 2.5         | —（連結已驗證可公開存取）  |
-| Extra 2         | 5    | 3.5         | 顯示 1.5                  |
-| Extra 3         | 5    | 1.5         | 顯示 1.5 + 意外討論 2     |
-| Extra 4/5/6     | 20   | **0** | 全部未實作                |
-| Extra 7         | 5    | **0** | 未實作                    |
-| Extra 8         | 10   | **0** | 未實作                    |
-| Extra 9         | 5    | 5.0         | —                        |
-| Extra 10        | 5    | 5.0         | —                        |
-| Presentation    | 20   | ?           | 未發生                    |
+| 區塊            | 滿分 | 實測可拿到  | 缺口                       |
+| --------------- | ---- | ----------- | -------------------------- |
+| Baseline Step 1 | 2.5  | 2.5         | —                         |
+| Baseline Step 2 | 7.5  | 7.5         | —                         |
+| Baseline Step 3 | 10   | 6.0         | fresh Colab 的 4 分未展示  |
+| Baseline Step 4 | 5    | 4.5         | 無獨立放大預覽面板（0.5）  |
+| Baseline Step 5 | 5    | 5.0         | —                         |
+| Extra 1         | 2.5  | 2.5         | —（連結已驗證可公開存取） |
+| Extra 2         | 5    | 3.5         | 標籤顯示 1.5 + 多標籤／無標籤展示（與 L328 同一列） |
+| Extra 3         | 5    | **3.5**     | 意外評級討論 2（顯示 1.5 已補） |
+| Extra 4/5/6     | 20   | **0** | 全部未實作                 |
+| Extra 7         | 5    | **5.0** | —（2026-12-05 完成）       |
+| Extra 8         | 10   | **0** | 未實作                     |
+| Extra 9         | 5    | 5.0         | —                         |
+| Extra 10        | 5    | 5.0         | —                         |
+| Presentation    | 20   | ?           | 未發生                     |
 
-**目前實測 extras 合計 ≈ 17.5 / 50**（2.5 + 3.5 + 1.5 + 5 + 5）
+**目前實測 extras 合計 ≈ 19.5 / 50**（2.5 + 3.5 + 3.5 + 5 + 5）
+
+（上一版是 17.5：Extra 7 由 0 → 5、Extra 3 由 1.5 → 3.5）
 
 **目前實測 baseline 合計 ≈ 25.5 / 30**（2.5 + 7.5 + 6.0 + 4.5 + 5.0）
+
+### E-1b. 距離 50 分上限還差多少
+
+extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的：
+
+| 來源 | 可補分數 | 狀態 |
+| --- | --- | --- |
+| Cardo 的 Extra 4 / 5 / 6 | 20 | ❌ 全未實作 |
+| Extra 3 意外評級討論 | 2 | ❌ 待你本人看圖後寫 |
+| Extra 2 標籤顯示 + 多/無標籤展示 | 1.5 | ❌ 待做 |
+| Extra 8 影片（10／6／5 分封頂） | 10 | ❌ 未實作，素材要自己抓 |
+| **合計** | **33.5** | 只要再多做 **30.5** 就封頂 |
 
 ### E-2. 單點故障（整段歸零風險）
 
 0. **🟡 notebook 在全新 Colab session 起不來** — **已降級**（教授 2026-12-05 回信：評分只要求「文件清楚到能在他電腦上跑」）
    - 實測：`main` 的 cell 0.1 立即 `FileNotFoundError: '/content/project2/artifacts'`
    - 六條原因疊加：Colab 分支硬寫 `/content/project2` 且不檢查、`mkdir` 缺 `parents=True`、`%pip install` 被註解、無自動 `git clone`、無自動 `unpack_sample.py`、`pyproject.toml` 的 `<3.13` 讓 Colab（3.13）無法 `pip install -e .`
-   - **已於分支 `colab-bootstrap` 修好並在 Colab 實測通過（Step 1–5 全綠）**，待 merge 進 `main`
+   - **已於分支 `colab-bootstrap` 修好並在 Colab 實測通過（Step 1–5 全綠）**，**尚未 merge**（2026-12-05 20:50 複查：`origin/main..origin/colab-bootstrap` 仍有 3 筆未併入：`e13d391`、`f9223dd`、`4c83cb4`；反向 12 筆是 main 上較新的工作）
    - 影響：若 merge 進 `main`，A.1 第 3 列的 4 分有備援；不 merge 則該 4 分依賴教授是否願意在本機跑
    - 12/14 上台演示已改用組員自己的筆電，不依賴 Colab
 1. **`extra.rar` 的分享連結** — ✅ **已驗證可公開存取**（2026-12-05）
@@ -543,22 +644,26 @@ if not os.environ.get("HF_HUB_OFFLINE"):
    - 但**講師實際上點不點得開仍建議自己用無痕視窗試一次**，這是零成本的保險
 2. **A.2 開頭那句**：「Use Gradio tabs as shown in Section 5, **with mixed photo and video results in Text Search**」— 若被解讀為「所有 extras 的前置條件」，不做 Extra 8 會影響全部 extras（50 分）。詳細分析見 F-4
 3. **Extra 4/5/6 的 20 分** — 實作為 0，是全案最大缺口
-4. **B-2、B-3 的「顯示」3 分住在 `ui.py`** — `ui.py` 是**你自己**提交的檔案（`20cf069`、`61737b9`、`0746999` 都是 OneNok_HK），不是 Cardo 的。所以這不是「多人同檔」風險，而是「要你自己動手」；真正要小心的跨人檔案是 `search.py`／`index.py`／`embed.py`（Angus）
-5. **貢獻表空白 + A.2 全空** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」
-6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — `decider_results.json`、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控，Colab 上不存在 → 講師看不到標籤與評分，除非另附或從 Drive 取得
+   - 已確認：`git ls-files` 的 `src/gallery/` 裡沒有任何 listing／upload／search-by-photo 模組
+4. **B-2 的「標籤顯示」1.5 分仍住在 `ui.py`** — 品質評級已顯示（`95c7817`），**標籤還沒**。`ui.py` 是**你自己**提交的檔案（`20cf069`、`61737b9`、`0746999` 都是 OneNok_HK），不是 Cardo 的。所以這不是「多人同檔」風險，而是「要你自己動手」；真正要小心的跨人檔案是 `search.py`／`index.py`／`embed.py`（Angus）
+5. **貢獻表空白 + A.2 全空** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」。A.1 已 26 列，但 **A.2 仍是 8 列全空**，這是目前最尖銳的單點
+6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — `git ls-files artifacts` 只回 `.gitkeep`，證實 `decider_results.json`（300 筆）、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控
+   - 已進版控的替代證據只有 `data/annotations/tag_disagreement_notes.csv` 與 `tag_uncertain_notes.csv`
+   - → **講師 clone 下來看不到標籤與評分的原始資料**，除非另附或從 Drive 取得
+   - 這會連帶讓 B-2／B-3 的「answers saved by photo ID and reused」這一列失去可查核的證據
 
 ### E-3. 文件與實測不符之處（避免被誤導）
 
-| 文件                                     | 記載                                  | 實測                            |
-| ---------------------------------------- | ------------------------------------- | ------------------------------- |
-| `README.md` 目前進度                   | 全部未勾選                            | Step 1–3 已完成                |
-| `docs/PLAN.md`                         | shing 負責 Step 1–3、Cardo 負責 4–5 | 與現行分工不同                  |
-| `docs/PLAN.md`、`extra.md` 的 Step 4–5 指派 | Cardo 負責 Gradio 介面          | `ui.py` 全部由 OneNok_HK 提交；Cardo 的提交只有 notebook 與截圖 |
-| `docs/PLAN.md` 的 Step 1 指派          | shing（Angus）                      | 模組骨架與 `scan_gallery` 由 OneNok_HK 提交（`62cd9d5`） |
-| `extra.md` 的 Extra 9/10 指派          | Angus 負責                          | Angus 寫演算法，UI／測試／notebook／截圖由 OneNok_HK 補 |
-| `docs/plan/hugo/agent_did_what.md`     | 人工標記 0/500、Decider 0/250         | 550/550、300 筆                 |
-| `docs/plan/hugo/part-b-extras-plan.md` | 以 50 張額外相片為起點                | 已有 250 張                     |
-| 早期記憶中的 `extra.rar` 路徑          | 位於 repo 根目錄                      | 實際在 `data/extra/extra.rar` |
+| 文件                                             | 記載                                  | 實測                                                              |
+| ------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------- |
+| `README.md` 目前進度                           | 全部未勾選                            | Step 1–3 已完成                                                  |
+| `docs/PLAN.md`                                 | shing 負責 Step 1–3、Cardo 負責 4–5 | 與現行分工不同                                                    |
+| `docs/PLAN.md`、`extra.md` 的 Step 4–5 指派 | Cardo 負責 Gradio 介面                | `ui.py` 全部由 OneNok_HK 提交；Cardo 的提交只有 notebook 與截圖 |
+| `docs/PLAN.md` 的 Step 1 指派                  | shing（Angus）                        | 模組骨架與 `scan_gallery` 由 OneNok_HK 提交（`62cd9d5`）      |
+| `extra.md` 的 Extra 9/10 指派                  | Angus 負責                            | Angus 寫演算法，UI／測試／notebook／截圖由 OneNok_HK 補           |
+| `docs/plan/hugo/agent_did_what.md`             | 人工標記 0/500、Decider 0/250         | 550/550、300 筆                                                   |
+| `docs/plan/hugo/part-b-extras-plan.md`         | 以 50 張額外相片為起點                | 已有 250 張                                                       |
+| 早期記憶中的 `extra.rar` 路徑                  | 位於 repo 根目錄                      | 實際在 `data/extra/extra.rar`                                   |
 
 ---
 
@@ -568,28 +673,32 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 
 ### F-1. 真正的槓桿排序（以「每小時換到多少分」計）
 
+> **已於 2026-12-05 20:50 重排**：原第 4 項（B-2 + B-3 的顯示 +3 分）已完成一半、第 7 項（Extra 7 +5 分）已完成。
+
 1. **Presentation 個人 12 分** — 不需寫任何新程式，只需要你講得出來。你目前對專案不熟，這是唯一「不熟就整段丟掉」的 12 分。
-2. **🟢 notebook 在全新 Colab 起不來（+4 分備援）** — 六條原因疊加，完整記錄在分支 `colab-bootstrap` 的 `docs/COLAB_RISK.md`。**已在該分支修好並在 Colab 實測通過（Step 1–5 全綠）**，只待 merge。
-3. **Step 3 的 fresh Colab 4 分** — 教授 2026-12-05 回信確認只要「文件清楚到能在他電腦上跑」，所以這 4 分現在由 README 的「如何執行」承接，不再依賴 Colab。
-4. **B-2 + B-3 的「顯示」（+3 分）** — 同一處改動（`ui.py:format_results()` 接上 `labels.py`），估 0.5–1 小時。
-5. **B-3 的「意外評級討論」（+2 分）** — 你自己看圖寫，估 0.5 小時。
-6. Extra 8（+最多 10）— 估 5–8 小時。
-7. Extra 7（+最多 5）— 估 2–3 小時。
+2. **Cardo 的 Extra 4 / 5 / 6（20 分）** — 全案最大缺口，且**不是你能獨力決定的**。第一件事是問進度，不是自己開工。
+3. **B-3 的「意外評級討論」（+2 分）** — 你自己看圖寫，估 0.5 小時。需要先有一個能逐張看 300 張的頁面。
+4. **B-2 的標籤顯示 + 多／無標籤展示（+1.5 分）** — 和剛才改 caption 是同一處（`format_results()`），估 0.5 小時。
+5. **Step 4 的獨立預覽面板（+0.5 分）** — 需加 `.select()` 事件與放大面板。
+6. **Step 3 的「fresh session 只用 50 張」展示（+4 分防守）** — 純 notebook 一格，不用改程式。
+7. **🟢 notebook 在全新 Colab 起不來（+4 分備援）** — 已在分支 `colab-bootstrap` 修好並實測通過，只待 merge。但教授已說評分不要求 Colab，優先度下降。
+8. Extra 8（+最多 10）— 估 5–8 小時，素材要自己抓。
+9. ~~Extra 7（+5 分）~~ → ✅ **已完成（2026-12-05）**
 
 ### F-2. Extra 7 與 Extra 8 哪個容易做（結論：**7 明顯容易，你的直覺是對的**）
 
-| 比較項                    | Extra 7 — Voice（5 分）                                          | Extra 8 — Video（5／6／10 分）                                  |
-| ------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
-| Rubric 列數               | **3 列**（2+1+2）                                                | **4 列**（3+2+3+2），且第 3 列要動搜尋核心                      |
-| 需要的素材                | 一段英文錄音（可用手機錄、或用手動上傳音檔代替）                 | **必須自己抓影片**（`extra.rar` 內 250 個檔全是圖，零影片）    |
-| 新依賴                    | `faster-whisper`（CTranslate2，不依賴 torch）或 `openai-whisper` | `opencv-python` ＋ `pyscenedetect` ＋（可選）`imageio-ffmpeg`    |
-| ffmpeg CLI 問題           | `faster-whisper` 走 PyAV，**不需要**；`openai-whisper` **需要**  | PySceneDetect 走 OpenCV，**不需要**；Gradio 播放多半需要        |
-| 麥克風問題                | 瀏覽器端收音，你的機器沒實體麥克風只影響自己錄示範               | 無關                                                            |
-| 動到的檔案                | 新增一個 tab ＋ 新的 `voice.py`，**幾乎不動別人的檔**            | `search.py`（Angus）＋ `ui.py`（你）＋ 索引結構 → **跨人**        |
-| 對「混合排序」的要求      | 無                                                               | **有**，而且連 6 分版都躲不掉                                  |
-| 學校支援                  | 規格明說會提供 transcription lab                                 | 沒有提到任何支援                                                |
-| 實測工時估計              | **2–3 小時**                                                     | **5–8 小時**（10 分版）；6 分版約 4–6 小時（省不了太多）        |
-| 失敗模式                  | 模型裝不起來 → 換 `faster-whisper` 或等學校 lab，損失可控         | 找不到合適影片／時間戳對不上 → 整列 0 分                        |
+| 比較項               | Extra 7 — Voice（5 分）                                                        | Extra 8 — Video（5／6／10 分）                                       |
+| -------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Rubric 列數          | **3 列**（2+1+2）                                                         | **4 列**（3+2+3+2），且第 3 列要動搜尋核心                      |
+| 需要的素材           | 一段英文錄音（可用手機錄、或用手動上傳音檔代替）                                | **必須自己抓影片**（`extra.rar` 內 250 個檔全是圖，零影片）   |
+| 新依賴               | `faster-whisper`（CTranslate2，不依賴 torch）或 `openai-whisper`            | `opencv-python` ＋ `pyscenedetect` ＋（可選）`imageio-ffmpeg`   |
+| ffmpeg CLI 問題      | `faster-whisper` 走 PyAV，**不需要**；`openai-whisper` **需要** | PySceneDetect 走 OpenCV，**不需要**；Gradio 播放多半需要        |
+| 麥克風問題           | 瀏覽器端收音，你的機器沒實體麥克風只影響自己錄示範                              | 無關                                                                  |
+| 動到的檔案           | 新增一個 tab ＋ 新的 `voice.py`，**幾乎不動別人的檔**                   | `search.py`（Angus）＋ `ui.py`（你）＋ 索引結構 → **跨人** |
+| 對「混合排序」的要求 | 無                                                                              | **有**，而且連 6 分版都躲不掉                                   |
+| 學校支援             | 規格明說會提供 transcription lab                                                | 沒有提到任何支援                                                      |
+| 實測工時估計         | **2–3 小時**                                                             | **5–8 小時**（10 分版）；6 分版約 4–6 小時（省不了太多）      |
+| 失敗模式             | 模型裝不起來 → 換 `faster-whisper` 或等學校 lab，損失可控                    | 找不到合適影片／時間戳對不上 → 整列 0 分                             |
 
 **關鍵判斷**：Extra 8 **沒有便宜的降級版本**。多數人會以為「不做 PySceneDetect、改成等距抽幀就能從 10 分降到 6 分然後省一半時間」——但抽幀本來就不是瓶頸，**真正的成本在「照片與影片幀合併進同一個排序清單」與「播放器＋時間戳」**，這兩件事在 6 分版與 10 分版一樣要做，而且必須改 `search.py` 的回傳結構。
 
@@ -613,17 +722,18 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 
 **問題在哪裡**：這句話被放在 A.2 的**開頭前言**，而不是放在 Video search 那一列。前言在整份 rubric 的慣例是「適用於 A.2 全部項目的通則」。所以它可以被讀成三種意思：
 
-| 讀法 | 內容 | 若成立，代價 |
-| --- | --- | --- |
+| 讀法                  | 內容                                                                                                 | 若成立，代價                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | **A（最嚴格）** | 要拿任何 extra 的分數，UI 必須有 §5 的分頁結構**而且** Text Search 必須同時回傳照片與影片時刻 | 不做 Extra 8 → Cardo 20 分 + Angus 10 分 + 你 7.5 分，**合計 37.5 分全部歸零** |
-| **B（中等）** | 這句話只在描述 Video search 的介面形式，只有做 Video 時才適用 | 不做 Extra 8 → 沒有任何影響 |
-| **C（最寬鬆）** | 這是「不要把影片另開一個 tab，要放進 Text Search」的**擺放規則**，前提是「你如果有影片」 | 不做 Extra 8 → 沒有任何影響 |
+| **B（中等）**   | 這句話只在描述 Video search 的介面形式，只有做 Video 時才適用                                        | 不做 Extra 8 → 沒有任何影響                                                          |
+| **C（最寬鬆）** | 這是「不要把影片另開一個 tab，要放進 Text Search」的**擺放規則**，前提是「你如果有影片」       | 不做 Extra 8 → 沒有任何影響                                                          |
 
 **我查到支持讀法 C 的四個證據**：
 
 1. §5「Tabs for the extra features」L101 的平行句：
    > Put video retrieval in Text Search **so a user can see photos and video moments in the same results list.**
-   → 同一件事在 §5 是以「**放哪裡**」的語氣寫的，不是「**必須有**」的語氣。A.2 那句像是它的壓縮版。
+   > → 同一件事在 §5 是以「**放哪裡**」的語氣寫的，不是「**必須有**」的語氣。A.2 那句像是它的壓縮版。
+   >
 2. §5 L99 的門檻句只說「add at least 50 photos that meet the Extra data criteria」，**沒有**提到影片是前置條件。
 3. A.2 L317 寫「**For video search**, apply the maximum for the method and interface shown.」→ 把 video 當成**選項**在討論，不是全體的必要條件。
 4. §5 L101 那張示意圖的說明文字寫「**A still photo stands in for the video frame.**」→ 連講師自己的範例圖都用靜態照片代替影片幀。如果這是硬性要求，這句話不合理。
@@ -661,8 +771,9 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 - **Extra 1 — Extra data**（2.5 分）→ Part B-1
 - **Extra 2 — Tagging**（5 分）→ Part B-2
 - **Extra 3 — Quality rating**（5 分）→ Part B-3
+- **Extra 7 — Voice search**（5 分）→ Part B-7 ✅ **已完成 2026-12-05**
 - **Extra 9／10 的 UI、測試、notebook、截圖**（Angus 寫演算法）→ Part B-9、B-10
-- **Extra 7／8** → 尚未決定，依規則不列入分工
+- **Extra 8** → 尚未決定，依規則不列入分工
 
 ### 待辦事項
 
@@ -681,6 +792,12 @@ if not os.environ.get("HF_HUB_OFFLINE"):
   - [X] `search()` 回傳 `(path, score)`、空查詢、`k>N`
   - [X] notebook 內兩個查詢
   - [ ] **在 notebook 明確展示「只用提供的 50 張」在全新 session 直接呼叫 `search()`**（4 分的防守）
+    - **2026-12-05 核對：機制已存在，缺的只是「示範」**
+      - cell 12 的 `search()` 用預設 `INDEX_DIR = artifacts/index`，實測 `embeddings.npy` **102528 bytes = 50 × 512 × float32 + header**，即**就是 50 張那份索引**
+      - `SearchEngine.search()` 會先 `ensure()`：載入失敗就 `build()` → `build_index(None)` → `scan_gallery()` 預設只掃 `data/photos/`（實測 50 張）→ 再 `save()`
+      - → 在全新 clone（`artifacts/index` 不存在）直接呼叫 `search()` 會自動重建，行為正確
+    - **缺的是證據**：notebook 沒有任何一格「刻意用空的暫存目錄重建一次」來證明這條路徑沒被 `index_300` 汙染
+    - 低成本補法：新增一格，`SearchEngine(index_dir=<全新的臨時目錄>)`，斷言 `len(engine.photos) == 50` 再跑一個查詢
 - Baseline Step 4（`ui.py` 由**你**提交，`20cf069`）
   - [X] 文字框／Search 按鈕／`gr.Gallery`／呼叫 `search`
   - [X] 依名次更新、caption 顯示 ID 與相似度
@@ -689,39 +806,45 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 - Extra 1
   - [X] 250 張多元相片、`sources.csv`
   - [X] 建立擴充索引 `artifacts/index_300/`
-  - [ ] 確認 Google Drive／OneDrive 連結講師打得開（`extra.rar` 在 `.gitignore` 範圍內）
-  - [ ] 確認 notebook 有「兩個能找到新增相片的搜尋」
+  - [X] 確認 Google Drive／OneDrive 連結講師打得開（`extra.rar` 在 `.gitignore` 範圍內）
+  - [X] 確認 notebook 有「兩個能找到新增相片的搜尋」（cell 21，兩個查詢都斷言前 5 名含 `data/extra/` 的相片）
 - Extra 2
   - [X] 10 個標籤定義、邊界例子、機率轉標籤規則
   - [X] 300 筆答案依 photo ID 儲存並重用
   - [X] 50 張人工標註（550/550 格）
   - [X] 比較表、一致率、分歧與說明
-  - [ ] **讓 `ui.py` 的搜尋結果與預覽顯示已存標籤**（1.5 分，rubric L328）
-    - `src/gallery/ui.py` L19–20 之後加 `from .labels import quality_label, tags`
-    - `format_results()`（L35–45）caption 由 `f"{path.stem} — similarity: {score:.4f}"` 改為加上標籤
+  - [ ] **讓 `ui.py` 的搜尋結果與預覽顯示已存標籤**（1.5 分，rubric L328，**這是 B-2 唯一缺口**）
+    - 目前 caption 只有 `ID — similarity: 分數｜評級`，**沒有標籤**
+    - `format_results()` 需再接上 `labels.tags(photo_id)`
     - 需處理 4 種狀態：有標籤／無肯定標籤／Unrated／`artifacts/decider_results.json` 不存在（fresh Colab）
-    - `tests/test_ui.py` L39 的現有斷言**一定會 fail**，必須同步更新，並補上述 4 個案例
+    - `tests/test_ui.py` L39 的現有斷言會 fail，必須同步更新，並補上述 4 個案例
   - [ ] 在 notebook 展示「一張多標籤」與「一張已檢查但無標籤」的照片
     - 多標籤範例：`pexels-photo-19310131`（`people` 0.966、`plants` 0.998、`natural_scene` 0.870）
     - 無標籤範例：`wikimedia-15850605`（2722×3516 清晰標本照，評 3 但零肯定標籤）
 - Extra 3
   - [X] `choice` 問題、評分選項、Unrated 規則
   - [X] 評分依 photo ID 儲存
-  - [X] 展示最高與最低評分照片
-  - [ ] **讓 `ui.py` 顯示評分／Unrated**（1.5 分，rubric L331）
-    - 與上一項同一處改動，一起做
-  - [ ] **補「我會給不同評分的例子」討論**（2 分，rubric L332）
-    - cell 34（6.3.5）已做「最高／最低」，缺的是**討論**那半句
-    - 已篩好的候選：`pexels-photo-19310131`
-      - 400×400（全庫最小）、原始 50 張之一、女子背影走在綠葉小徑、**刻意淺景深**
-      - Decider 判 `3：清晰`，但 `clear_3 = 0.4949` vs `some_detail_lost_2 = 0.4839`，差距僅 **0.0110**
-      - 是全 266 張 `score=3` 中最邊緣、且屬於原始 50 張的那一張
-      - 可解釋的原因：模型判的是「主體能否辨認」，中央人物清晰、周圍是刻意失焦；換一次抽樣就可能變 2
-    - 備用素材：`wikimedia-178802800`（近乎全黑，評 1、機率 0.87 → **判得對，不意外**）
-    - 討論文字**必須由你寫**，AI 只能提供資料；若由 AI 代寫，A.1 必須如實揭露
+  - [X] 展示最高與最低評分照片（cell 6.3.5）
+  - [X] **讓 `ui.py` 顯示評分／Unrated**（1.5 分，rubric L331，commit `95c7817`）
+  - [ ] **補「我會給不同評分的例子」討論**（2 分，rubric L332，**唯一 0 分的 baseline 相鄰項**）
+    - cell 37（6.3.7）目前只有「本節待補」
+    - **前置條件**：先做一個能逐張檢視 300 張相片與評級的 Gradio 分頁
+      - 資料來源：`artifacts/decider_results.json` 的 `rec["raw_response"]["answers"]["quality"]`
+      - 已備妥的候選：`pexels-photo-19310131`（400×400、淺景深、`clear_3` 0.4949 vs `some_detail_lost_2` 0.4839，差距 0.0110）
+      - 全庫分佈：`clear_3` 266/300（88.7%）、`some_detail_lost_2` 33、`hard_to_make_out_1` 1；信心中位數 0.790、最低 0.123、<0.30 有 19 張
+    - 討論文字**必須由你本人看完圖後寫**，AI 只能提供資料
+- Extra 7（✅ 2026-12-05 完成）
+  - [X] 語音轉文字（`voice.py`，faster-whisper + CUDA/CPU 自動選擇）
+  - [X] 錄音→轉錄→搜尋一鍵完成（`ui.py` Voice Search 分頁）
+  - [X] 轉錄文字顯示於可編輯的 `heard_box`
+  - [X] 誤聽證據：真人 `I'll rat the father` + 三段對照錄音
+  - [X] 錄音可用右下角下載圖示保存（`show_download_button=True`）
+  - [X] 6 個單元測試（`tests/test_voice.py`）
+  - [X] 截圖 `assets/screenshots/voice_search.png`
+  - [X] A.1-24 揭露列
 - 收尾
   - [ ] 填貢獻表自己那一列
-  - [ ] 維護 A.1 揭露列（目前已 23 列，做新工作要繼續補）
+  - [X] 維護 A.1 揭露列（現已 26 列）
   - [ ] 確認 `extra.rar` 與來源清單可被講師存取
 
 ## 組員 2 — Angus（shing，`angus1244`）
@@ -742,7 +865,8 @@ if not os.environ.get("HF_HUB_OFFLINE"):
   - [X] CLIP 編碼、L2 正規化、`(path, score)` 排序、空查詢與大 `k` 邊界
   - [X] QuickGELU 修正（`pretrained='openai'` 的 GELU 不一致）
   - [X] `index.py` 支援 repo 外的相片路徑
-  - [ ] **配合確認「fresh Colab 只用 50 張跑 `search()`」的路徑無需改動**（`SearchEngine(index_dir=...)` ＋ `build(photos)` 已存在，只缺 notebook 展示）
+  - [X] `SearchEngine.ensure()` 讓「沒有索引就自動重建」成立（2026-12-05 核對原始碼確認）
+  - [ ] **配合確認「fresh Colab 只用 50 張跑 `search()`」的路徑無需改動**（機制已具備：`ensure()` → `build()` → `scan_gallery()` 預設只掃 50 張；只缺 notebook 那一格示範）
 - Extra 9
   - [X] 從嵌入分群並以相簿瀏覽
   - [X] 代表縮圖與正確成員
@@ -801,14 +925,36 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 1. **notebook 的 Colab 修法** — ✅ **已解決**（分支 `colab-bootstrap` 的 `docs/COLAB_RISK.md` 與 C-0）
    - cell 0.0（自動 `git clone` + 安裝 + 解壓）與 cell 0.1 的 `mkdir(parents=True)` 已完成並實測
    - 目標只到 Step 5（6.x 需要 1.06 GB 的 `extra.rar`，已確定不納入 Colab 路徑）
-2. 你本人要不要做 Extra 7（Voice，5 分）與 Extra 8（Video，10 分）？
-   - 分析結論：**7 明顯容易，先做 7**（F-2）
-   - 8 待 7 做完再量剩餘時間決定
-3. A.2 開頭「mixed photo and video results」是否為全體 extras 的前置條件
+2. ~~你本人要不要做 Extra 7（Voice，5 分）~~ → ✅ **已決定並完成（2026-12-05）**
+   - Extra 7 全 5 分到位，剩 Extra 8（Video，10 分）**尚未決定**
+   - 分析結論仍是「8 沒有便宜的降級版本」，做之前要先量剩餘時間（F-2）
+3. ~~A.2 開頭「mixed photo and video results」是否為全體 extras 的前置條件~~
    - 我的判斷：讀法 C（只是擺放規則），約 75% 信心
    - 你已表示「不可能必定要做 video」→ 若要確認，問法見 F-4
+   - **仍建議在 12/06 前問講師**：這是 37.5 分的不對稱賭注
 4. Extra 2／3 的證據檔案是否要從 `artifacts/`（不進版控）搬到 `data/annotations/`，或改由 notebook 從 Drive 下載
 5. 貢獻表三列要照 git 寫還是照分工文件寫（E-0）
 6. Cardo 的 20 分實際狀況（下午 3 點 Discord call 會問）
 7. ~~Extra 9/10 的貢獻歸屬~~ → 已確認：Angus 寫模組，你審查 PR 並合併
 8. ~~`extra.rar` 分享連結是否可被講師開啟~~ → 已驗證可公開存取；剩「無痕視窗自己點一次」的保險動作
+
+---
+
+## 附錄 — 本檔的更新紀錄
+
+| 日期 | 改了什麼 | 依據 |
+| --- | --- | --- |
+| 2026-12-05 20:50 | **B-7 整段由 ❌ 改為 ✅**（Voice search 已完成：`voice.py`、UI 分頁、6 個測試、4 段錄音、截圖、A.1-24） | `1c64f18`、`b8a5e29` |
+| 2026-12-05 20:50 | **B-2 的「顯示」拆成兩半**：品質評級 ✅（`95c7817`）、標籤 ❌（caption 只有評級） | `ui.py` 現況 |
+| 2026-12-05 20:50 | **B-3 的「顯示」改為 ✅**；「意外評級討論」明確標為唯一 0 分的 2 分項，並寫出前置條件 | `95c7817`、cell 37 |
+| 2026-12-05 20:50 | **B-1 的「兩個能找到新增相片的搜尋」由 ⚠️ 改為 ✅**：cell 21 有兩個查詢並斷言前 5 名含 `data/extra/` 相片 | cell 21 原始碼 |
+| 2026-12-05 20:50 | **E-1 分數快照重算**：extras 17.5 → **19.5**（Extra 7 +5、Extra 3 +2），新增 E-1b 缺口拆解 | 上列 commit |
+| 2026-12-05 20:50 | **F-1 槓桿排序重排**，Extra 7 移出清單、Cardo 的 20 分升為第 2 位 | — |
+| 2026-12-05 20:50 | **E-2 用 git 複查**：`git ls-files artifacts` 只有 `.gitkeep`；`colab-bootstrap` 確認**仍未 merge**（3 筆未併入） | `git ls-files`、`git rev-list` |
+| 2026-12-05 20:50 | **C-3 揭露現況**：A.1 由 23 列改為 26 列並列出新增三列 | `abf901d` |
+| 2026-12-05 20:55 | **C-1 notebook 衛生重測**：24 code cell、85 輸出、`ec` 1–24；開發檔與交付檔完全同步（原本記的 106 輸出已過期） | 實測 `json.load` |
+| 2026-12-05 20:55 | **C-1 貢獻表複查**：cell 0 仍是 1 列有名字、其餘空白 → 仍未填 | cell 0 |
+| 2026-12-05 20:50 | **Step 3 的 4 分缺口重新定性**：`SearchEngine.ensure()` 與 50 張索引（`102528 B = 50×512×4 + header`）都已存在，缺的只是 notebook 一格「在空目錄重建」的示範 | `search.py`、`artifacts/index` |
+| 2026-12-05 20:50 | **C-00b 延後清單**移除「意外評級討論」（已升為優先項） | F-1 |
+
+> 提醒：本檔是**人工維護的紀錄**，不是自動生成。任何數字都對應到上表的 commit 或指令輸出；若與程式碼現況不一致，**以程式碼為準**。
