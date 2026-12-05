@@ -21,6 +21,7 @@ data/photos/*
 !data/photos/.gitkeep
 data/extra/*
 !data/extra/.gitkeep
+!data/extra/sources.csv
 
 # --- Generated artefacts (embeddings, saved model answers, caches) ---
 # Rebuild with the notebook; paid Decider answers should be backed up to Drive.
