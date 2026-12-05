@@ -325,6 +325,40 @@
 | Cardo 的 Extra 4/5/6 進度 | 待 Discord 確認 |
 | 意外評級討論文字 | 必須使用者自己寫 |
 | `dist/` 打包腳本 | README 已改為不宣稱有這個功能 |
+| 啟動時設 `HF_HUB_OFFLINE=1`（快取已有權重時） | 只影響本機啟動速度，不影響評分；且教授電腦首次執行時快取是空的，強制 offline 會直接失敗。見下方說明 |
+
+#### 啟動時的 HuggingFace 連網探測（2026-12-05 實測）
+
+`open_clip.create_model_and_transforms(..., pretrained="openai")` **即使權重已在快取**，
+每次啟動仍會連 HF Hub 確認版本，並印出
+`Warning: You are sending unauthenticated requests to the HF Hub.`。
+這一刻網路若慢或被擋，重試是 blocking I/O → **連 notebook 中斷都會逾時，只能重啟 kernel**。
+2026-12-05 已實際發生一次（cell 2.1 卡 8 分鐘）。
+
+同一格的正常耗時（組長機器、快取已存在、GTX 1650）：
+
+| 步驟 | 耗時 |
+| --- | --- |
+| `scan_gallery()` | 0.01 s |
+| `load_encoder()` | 21.6 s |
+| `build_index()` 編碼 50 張 | 1.08 s |
+| **合計** | **22.7 s** |
+
+若要避免，可在 notebook 最前面加：
+
+```python
+import os
+from pathlib import Path
+
+# 快取已有權重就走離線，避免啟動時連網探測卡住；沒有才允許下載。
+if not os.environ.get("HF_HUB_OFFLINE"):
+    _hf = Path.home() / ".cache" / "huggingface"
+    if _hf.is_dir() and any(_hf.rglob("*.safetensors")):
+        os.environ["HF_HUB_OFFLINE"] = "1"
+```
+
+**暫不加入**：這是本機加速，不是 requirement；教授電腦首次執行時 `~/.cache/huggingface`
+是空的，判斷式會正確地不啟用 offline，但多這段程式碼會讓評分者多一個要理解的東西。
 
 ---
 
