@@ -1,6 +1,6 @@
 # CIS341 Project 2 — 完整任務清單
 
-> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-05 20:50**（Extra 7 語音搜尋完成、B-2/B-3 顯示缺口已補、A.1 揭露補到 26 列）
+> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-05 22:40**（B-2 標籤顯示 + 多／無標籤展示完成、Step 3 fresh-session 示範格完成、A.1 揭露補到 28 列）
 > 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
 >
 > **狀態標記說明**
@@ -41,15 +41,19 @@
 
 | # | 項目 | 分數 | 預估 | 依據 | 阻塞 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | **需要先做檢閱頁**（見下） |
-| 2 | **`ui.py` 顯示已存標籤** | +1.5 | 0.5 h | rubric L328 | 無 |
-| 3 | **notebook 展示多標籤／無標籤各一張** | （與 2 同一列） | 0.2 h | rubric L328 | 無 |
-| 4 | **Step 3 的 50 張 fresh-session 示範格** | +4（防守） | 0.3 h | rubric A-3 | 無（機制已有） |
-| 5 | **Step 4 的獨立放大預覽面板** | +0.5 | 0.5 h | rubric A-4 | 無 |
-| 6 | **填貢獻表**（cell 0 三列） | 屬 A.1 揭露風險 | 0.5 h | 規格 §2 | 要先和 Angus／Cardo 對 E-0 |
-| 7 | **A.1 繼續補列** | — | 隨時 | 規格 A.4 | 無 |
+| 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | **需要先做檢閱頁**（見下）；文字必須你本人寫 |
+| 2 | **Step 4 的獨立放大預覽面板** | +0.5 | 0.5 h | rubric A-4 | 無 |
+| 3 | **填貢獻表**（cell 0 三列） | 屬 A.1 揭露風險 | 0.5 h | 規格 §2 | 要先和 Angus／Cardo 對 E-0 |
+| 4 | **A.1 繼續補列** | — | 隨時 | 規格 A.4 | 無 |
 
-小計：**+8 分**，約 **2.5 小時**。
+小計：**+2.5 分**，約 **1.5 小時**。
+
+> ✅ **2026-12-05 22:40 已完成並移出本表**：
+> - `ui.py` 顯示已存標籤（+1.5，rubric L328）
+> - notebook 6.3.6b 多標籤／無標籤各一張並列展示（與上列同一 rubric 列）
+> - Step 3 的 50 張 fresh-session 示範格（+4 防守，notebook 3.2）
+>
+> 注意：這三項的 notebook 輸出目前 `execution_count` 仍是 `null`（由 agent 以獨立腳本驗證通過，**尚未由使用者本人在 notebook 內重跑**）。
 
 ### 6.3.7 的前置工作：評級檢閱頁（目前完全沒有）
 
@@ -147,9 +151,14 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
 - **講師在全新 Colab session 用自訂查詢直接呼叫 `search()`（A.1 同一列，三項合計 4 分）**
   - 必須在 Gradio 啟動前就能運作
   - 若 app 使用擴充圖庫，需展示如何只選出提供的 50 張做這項測試
-    - 現況 ⚠️ — 機制已確認存在（2026-12-05 複查 `search.py:ensure()`）：沒有索引時會 `build()` → `scan_gallery()` 預設只掃 `data/photos/`（50 張）→ 自動 `save()`；且 cell 12 的 `search()` 用預設 `INDEX_DIR = artifacts/index`，實測該檔 102528 bytes = **50 × 512 × float32 + header**，確實是 50 張
-    - **但 notebook 沒有任何一格示範或斷言這件事**（沒有「在空目錄重建」的證據，也沒有印出 `len(engine.photos) == 50`）
-    - **這是 baseline 區塊內唯一能整段歸零的項目**，且沒有任何 extra 可以替代
+    - 現況 ✅ — 機制確認存在（2026-12-05 複查 `search.py:ensure()`）：沒有索引時會 `build()` → `scan_gallery()` 預設只掃 `data/photos/`（50 張）→ 自動 `save()`；且 cell 12 的 `search()` 用預設 `INDEX_DIR = artifacts/index`，實測該檔 102528 bytes = **50 × 512 × float32 + header**，確實是 50 張
+    - **證據已補 — notebook 3.2（markdown index 14 ＋ code index 15）**：刻意用 `tempfile.TemporaryDirectory()` 的空目錄當 `index_dir` → `SearchEngine(...)` → 斷言 `load() is False`（證明不是靠現成索引）→ `ensure()` 自動重建 → 逐項斷言：
+      1. 重建張數 == 提供的 50 張
+      2. 重建的 ID 順序與 `scan_gallery()` 完全一致
+      3. 每一條路徑的父目錄都是 `data/photos/`（證明 `data/extra/` 的 250 張沒有被混進來）
+      4. `embeddings.npy` 真的落地在該暫存目錄
+    - 實測輸出（agent 以獨立腳本執行同一段原始碼）：重建 **50 張**、矩陣 `(50, 512)`、冷啟動 **16.8 秒**、暫存目錄事後清空、無例外
+    - 仍未做：使用者本人尚未在 notebook 內重跑（該格 `execution_count` 仍是 `null`）
 
 ### A-4. Step 4：基礎介面（5 分）
 
@@ -226,9 +235,22 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
   - 展示一張多標籤的照片、一張已檢查但無標籤的照片
     - 儲存 ✅ — `artifacts/decider_results.json` 實測 **300 筆**，`schema_version: 1`
     - 讀取 API ✅ — `labels.py` 的 `tags()` / `has_labels()` / `uncertain_tags()`
-    - **顯示 ✅ — `ui.py:format_results()` 的 caption 現為 `ID — similarity: 分數｜評級`，接上 `labels.quality_label()`；缺檔回 `Unrated` 不報錯（commit `95c7817`）**
-    - ⚠️ **標籤本身仍未顯示**：caption 只帶品質評級，沒帶 `labels.tags()`。rubric L328 那句是「results and previews show the saved tags」，所以這 1.5 分**只能算部分**
-    - 展示多標籤／無標籤 ❌ — notebook 未見對應輸出
+    - **顯示 ✅ — `ui.py:format_results()` 的 caption 現為 `ID — similarity: 分數｜評級｜標籤`**（commit 待提交）
+      - 新增 `describe_labels(photo_id) -> tuple[str, str] | None`，三種狀態刻意分開：
+        | 狀態 | caption 顯示 | 意思 |
+        | --- | --- | --- |
+        | 有肯定標籤 | `plants、people` | Decider 看過，標籤超過 0.70 門檻 |
+        | 已檢查但無標籤 | `無標籤` | Decider 看過，沒有標籤超過門檻 |
+        | 從未送去 Decider | `未標註` | 快取裡沒有這張 |
+      - `format_results(results, *, lookup=describe_labels)` 的 `lookup` 可注入 → 測試不必依賴不進版控的 `artifacts/` 快取
+      - `format_album_members()` 的 caption 也帶同樣兩段
+      - `tests/test_ui.py` 由 11 個測試增為 **17 個**（4 種標籤狀態 + `DescribeLabelsTests` 2 個真實快取測試，無快取時 skip）
+      - 真實快取實測：`pexels-photo-19116737 — similarity: 0.3153｜3：清晰｜plants`、`wikimedia-15850605｜3：清晰｜無標籤`、未快取 → `未標註`
+    - **展示多標籤／無標籤 ✅ — notebook 6.3.6b（markdown index 39 ＋ code index 40）**
+      - 從快取自動挑「標籤最多的那張」與「零標籤的第一張」，並列圖片與 `format_results()` 會產生的那段 caption
+      - 同時斷言「無標籤」與「未標註」不會被混成同一個狀態
+      - 實測輸出：多標籤 `wikimedia-19003350`（`natural_scene`、`objects_equipment`、…）、無標籤 `wikimedia-118215566`
+      - 全 300 張快取統計：多標籤 **216 張**、已檢查但無肯定標籤 **15 張**
 - 人工標註比對（A.2 同一列，三項**合計 2 分**）
   - 不看 Decider 答案，先自己標註 50 張提供的照片
   - 做人工 vs Decider 的比較表
@@ -599,11 +621,11 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 | --------------- | ---- | ----------- | -------------------------- |
 | Baseline Step 1 | 2.5  | 2.5         | —                         |
 | Baseline Step 2 | 7.5  | 7.5         | —                         |
-| Baseline Step 3 | 10   | 6.0         | fresh Colab 的 4 分未展示  |
+| Baseline Step 3 | 10   | **10.0**    | —（3.2 示範格已補）        |
 | Baseline Step 4 | 5    | 4.5         | 無獨立放大預覽面板（0.5）  |
 | Baseline Step 5 | 5    | 5.0         | —                         |
 | Extra 1         | 2.5  | 2.5         | —（連結已驗證可公開存取） |
-| Extra 2         | 5    | 3.5         | 標籤顯示 1.5 + 多標籤／無標籤展示（與 L328 同一列） |
+| Extra 2         | 5    | **5.0**     | —（標籤顯示 + 多／無標籤展示已補） |
 | Extra 3         | 5    | **3.5**     | 意外評級討論 2（顯示 1.5 已補） |
 | Extra 4/5/6     | 20   | **0** | 全部未實作                 |
 | Extra 7         | 5    | **5.0** | —（2026-12-05 完成）       |
@@ -612,23 +634,22 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 | Extra 10        | 5    | 5.0         | —                         |
 | Presentation    | 20   | ?           | 未發生                     |
 
-**目前實測 extras 合計 ≈ 19.5 / 50**（2.5 + 3.5 + 3.5 + 5 + 5）
+**目前實測 extras 合計 ≈ 21.0 / 50**（2.5 + 5.0 + 3.5 + 5 + 5）
 
-（上一版是 17.5：Extra 7 由 0 → 5、Extra 3 由 1.5 → 3.5）
+（兩版前的 17.5 → 19.5：Extra 7 由 0 → 5、Extra 3 由 1.5 → 3.5；19.5 → **21.0**：Extra 2 由 3.5 → 5.0）
 
-**目前實測 baseline 合計 ≈ 25.5 / 30**（2.5 + 7.5 + 6.0 + 4.5 + 5.0）
+**目前實測 baseline 合計 ≈ 29.5 / 30**（2.5 + 7.5 + 10.0 + 4.5 + 5.0）
 
 ### E-1b. 距離 50 分上限還差多少
 
-extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的：
+extras 上限 50，現有 21.0 → **還差 29.0 分**。已承諾但未動的：
 
 | 來源 | 可補分數 | 狀態 |
 | --- | --- | --- |
 | Cardo 的 Extra 4 / 5 / 6 | 20 | ❌ 全未實作 |
 | Extra 3 意外評級討論 | 2 | ❌ 待你本人看圖後寫 |
-| Extra 2 標籤顯示 + 多/無標籤展示 | 1.5 | ❌ 待做 |
 | Extra 8 影片（10／6／5 分封頂） | 10 | ❌ 未實作，素材要自己抓 |
-| **合計** | **33.5** | 只要再多做 **30.5** 就封頂 |
+| **合計** | **32** | 只要再多做 **29** 就封頂 |
 
 ### E-2. 單點故障（整段歸零風險）
 
@@ -645,7 +666,7 @@ extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的�
 2. **A.2 開頭那句**：「Use Gradio tabs as shown in Section 5, **with mixed photo and video results in Text Search**」— 若被解讀為「所有 extras 的前置條件」，不做 Extra 8 會影響全部 extras（50 分）。詳細分析見 F-4
 3. **Extra 4/5/6 的 20 分** — 實作為 0，是全案最大缺口
    - 已確認：`git ls-files` 的 `src/gallery/` 裡沒有任何 listing／upload／search-by-photo 模組
-4. **B-2 的「標籤顯示」1.5 分仍住在 `ui.py`** — 品質評級已顯示（`95c7817`），**標籤還沒**。`ui.py` 是**你自己**提交的檔案（`20cf069`、`61737b9`、`0746999` 都是 OneNok_HK），不是 Cardo 的。所以這不是「多人同檔」風險，而是「要你自己動手」；真正要小心的跨人檔案是 `search.py`／`index.py`／`embed.py`（Angus）
+4. **Step 4 的獨立放大預覽面板（0.5 分）** — `ui.py` 目前只有 `gr.Gallery` 內建 lightbox，缺 `.select()` 事件與獨立面板。這是 baseline 現在唯一的缺口
 5. **貢獻表空白 + A.2 全空** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」。A.1 已 26 列，但 **A.2 仍是 8 列全空**，這是目前最尖銳的單點
 6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — `git ls-files artifacts` 只回 `.gitkeep`，證實 `decider_results.json`（300 筆）、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控
    - 已進版控的替代證據只有 `data/annotations/tag_disagreement_notes.csv` 與 `tag_uncertain_notes.csv`
@@ -673,17 +694,16 @@ extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的�
 
 ### F-1. 真正的槓桿排序（以「每小時換到多少分」計）
 
-> **已於 2026-12-05 20:50 重排**：原第 4 項（B-2 + B-3 的顯示 +3 分）已完成一半、第 7 項（Extra 7 +5 分）已完成。
+> **已於 2026-12-05 22:40 重排**：原第 3–6 項中，B-2 標籤顯示 + 多／無標籤展示、Step 3 的 fresh-session 展示皆已完成並移出。
 
 1. **Presentation 個人 12 分** — 不需寫任何新程式，只需要你講得出來。你目前對專案不熟，這是唯一「不熟就整段丟掉」的 12 分。
 2. **Cardo 的 Extra 4 / 5 / 6（20 分）** — 全案最大缺口，且**不是你能獨力決定的**。第一件事是問進度，不是自己開工。
 3. **B-3 的「意外評級討論」（+2 分）** — 你自己看圖寫，估 0.5 小時。需要先有一個能逐張看 300 張的頁面。
-4. **B-2 的標籤顯示 + 多／無標籤展示（+1.5 分）** — 和剛才改 caption 是同一處（`format_results()`），估 0.5 小時。
-5. **Step 4 的獨立預覽面板（+0.5 分）** — 需加 `.select()` 事件與放大面板。
-6. **Step 3 的「fresh session 只用 50 張」展示（+4 分防守）** — 純 notebook 一格，不用改程式。
-7. **🟢 notebook 在全新 Colab 起不來（+4 分備援）** — 已在分支 `colab-bootstrap` 修好並實測通過，只待 merge。但教授已說評分不要求 Colab，優先度下降。
-8. Extra 8（+最多 10）— 估 5–8 小時，素材要自己抓。
-9. ~~Extra 7（+5 分）~~ → ✅ **已完成（2026-12-05）**
+4. **Step 4 的獨立預覽面板（+0.5 分）** — 需加 `.select()` 事件與放大面板。
+5. **🟢 notebook 在全新 Colab 起不來（+4 分備援）** — 已在分支 `colab-bootstrap` 修好並實測通過，只待 merge。但教授已說評分不要求 Colab，優先度下降。
+6. Extra 8（+最多 10）— 估 5–8 小時，素材要自己抓。
+7. ~~Extra 7（+5 分）~~ → ✅ **已完成（2026-12-05）**
+8. ~~B-2 標籤顯示 + 多／無標籤展示（+1.5）~~、~~Step 3 fresh-session 展示（+4 防守）~~ → ✅ **已完成（2026-12-05 22:40）**
 
 ### F-2. Extra 7 與 Extra 8 哪個容易做（結論：**7 明顯容易，你的直覺是對的**）
 
@@ -791,13 +811,14 @@ extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的�
   - [X] 查詢編碼與 cosine similarity
   - [X] `search()` 回傳 `(path, score)`、空查詢、`k>N`
   - [X] notebook 內兩個查詢
-  - [ ] **在 notebook 明確展示「只用提供的 50 張」在全新 session 直接呼叫 `search()`**（4 分的防守）
-    - **2026-12-05 核對：機制已存在，缺的只是「示範」**
+  - [X] **在 notebook 明確展示「只用提供的 50 張」在全新 session 直接呼叫 `search()`**（4 分的防守）
+    - **2026-12-05 核對：機制原本就存在，缺的只是「示範」**
       - cell 12 的 `search()` 用預設 `INDEX_DIR = artifacts/index`，實測 `embeddings.npy` **102528 bytes = 50 × 512 × float32 + header**，即**就是 50 張那份索引**
       - `SearchEngine.search()` 會先 `ensure()`：載入失敗就 `build()` → `build_index(None)` → `scan_gallery()` 預設只掃 `data/photos/`（實測 50 張）→ 再 `save()`
       - → 在全新 clone（`artifacts/index` 不存在）直接呼叫 `search()` 會自動重建，行為正確
-    - **缺的是證據**：notebook 沒有任何一格「刻意用空的暫存目錄重建一次」來證明這條路徑沒被 `index_300` 汙染
-    - 低成本補法：新增一格，`SearchEngine(index_dir=<全新的臨時目錄>)`，斷言 `len(engine.photos) == 50` 再跑一個查詢
+    - **已完成 — notebook 3.2（markdown index 14 ＋ code index 15）**：`SearchEngine(index_dir=<空暫存目錄>)`，斷言 `len(engine.photos) == 50`、ID 順序一致、路徑全在 `data/photos/`、`embeddings.npy` 落地，再跑兩個查詢
+    - 實測（agent 以獨立腳本跑同一段原始碼）：50 張、`(50, 512)`、16.8 秒、暫存目錄清空
+    - ⚠️ 使用者本人尚未在 notebook 內重跑（`execution_count` 仍是 `null`）
 - Baseline Step 4（`ui.py` 由**你**提交，`20cf069`）
   - [X] 文字框／Search 按鈕／`gr.Gallery`／呼叫 `search`
   - [X] 依名次更新、caption 顯示 ID 與相似度
@@ -813,14 +834,14 @@ extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的�
   - [X] 300 筆答案依 photo ID 儲存並重用
   - [X] 50 張人工標註（550/550 格）
   - [X] 比較表、一致率、分歧與說明
-  - [ ] **讓 `ui.py` 的搜尋結果與預覽顯示已存標籤**（1.5 分，rubric L328，**這是 B-2 唯一缺口**）
-    - 目前 caption 只有 `ID — similarity: 分數｜評級`，**沒有標籤**
-    - `format_results()` 需再接上 `labels.tags(photo_id)`
-    - 需處理 4 種狀態：有標籤／無肯定標籤／Unrated／`artifacts/decider_results.json` 不存在（fresh Colab）
-    - `tests/test_ui.py` L39 的現有斷言會 fail，必須同步更新，並補上述 4 個案例
-  - [ ] 在 notebook 展示「一張多標籤」與「一張已檢查但無標籤」的照片
-    - 多標籤範例：`pexels-photo-19310131`（`people` 0.966、`plants` 0.998、`natural_scene` 0.870）
-    - 無標籤範例：`wikimedia-15850605`（2722×3516 清晰標本照，評 3 但零肯定標籤）
+  - [X] **讓 `ui.py` 的搜尋結果與預覽顯示已存標籤**（1.5 分，rubric L328）
+    - caption 現為 `ID — similarity: 分數｜評級｜標籤`，由 `describe_labels()` 產生
+    - 4 種狀態：有標籤／`無標籤`／`未標註`／`decider_results.json` 不存在（fresh clone 時 `assessment()` 回 `None` → `未標註`，不報錯）
+    - `tests/test_ui.py` 已更新並補案例，現有 **17 個測試**（`FormatResultsTests` 5 個 + `DescribeLabelsTests` 2 個）
+  - [X] 在 notebook 展示「一張多標籤」與「一張已檢查但無標籤」的照片
+    - 已完成為 6.3.6b（markdown index 39 ＋ code index 40）：自動挑標籤最多與零標籤各一張，並列圖片與 caption，並斷言「無標籤」≠「未標註」
+    - 實測輸出：`wikimedia-19003350`（多標籤）與 `wikimedia-118215566`（無標籤）；全 300 張中多標籤 216 張、無肯定標籤 15 張
+    - ⚠️ 使用者本人尚未在 notebook 內重跑
 - Extra 3
   - [X] `choice` 問題、評分選項、Unrated 規則
   - [X] 評分依 photo ID 儲存
@@ -944,6 +965,13 @@ extras 上限 50，現有 19.5 → **還差 30.5 分**。已承諾但未動的�
 
 | 日期 | 改了什麼 | 依據 |
 | --- | --- | --- |
+| 2026-12-05 22:40 | **B-2 整段由 ⚠️ 改為 ✅**：`ui.py` 新增 `describe_labels()`，caption 擴為 `ID — similarity: 分數｜評級｜標籤`，三態（有標籤／`無標籤`／`未標註`）分開；測試 11 → 17 | `src/gallery/ui.py`、`tests/test_ui.py` |
+| 2026-12-05 22:40 | **B-2 的「多標籤／無標籤展示」由 ❌ 改為 ✅**：notebook 新增 6.3.6b（index 39/40），自動挑圖並列 caption | 實跑輸出（`wikimedia-19003350` / `wikimedia-118215566`） |
+| 2026-12-05 22:40 | **A-3 的 4 分防守由 ⚠️ 改為 ✅**：notebook 新增 3.2（index 14/15），以空暫存目錄重建並 5 項斷言 | 實跑輸出（50 張、`(50,512)`、16.8 秒） |
+| 2026-12-05 22:40 | **E-1 分數快照重算**：baseline 25.5 → **29.5**（Step 3 6.0 → 10.0）、extras 19.5 → **21.0**（Extra 2 3.5 → 5.0） | 上列兩項 |
+| 2026-12-05 22:40 | **「尚未完成總表」自己的清單由 7 項縮為 4 項**，小計 +8 分／2.5 h → **+2.5 分／1.5 h** | 上列兩項 |
+| 2026-12-05 22:40 | **E-2 第 4 點改寫**：原本是「B-2 標籤顯示還沒做」，現改為「Step 4 獨立預覽面板」是 baseline 唯一缺口 | `ui.py` 現況 |
+| 2026-12-05 22:40 | **C-3 揭露現況**：A.1 由 26 列改為 **28 列**（A.1-26 標籤顯示、A.1-27 Step 3 示範格） | notebook index 51 |
 | 2026-12-05 20:50 | **B-7 整段由 ❌ 改為 ✅**（Voice search 已完成：`voice.py`、UI 分頁、6 個測試、4 段錄音、截圖、A.1-24） | `1c64f18`、`b8a5e29` |
 | 2026-12-05 20:50 | **B-2 的「顯示」拆成兩半**：品質評級 ✅（`95c7817`）、標籤 ❌（caption 只有評級） | `ui.py` 現況 |
 | 2026-12-05 20:50 | **B-3 的「顯示」改為 ✅**；「意外評級討論」明確標為唯一 0 分的 2 分項，並寫出前置條件 | `95c7817`、cell 37 |
