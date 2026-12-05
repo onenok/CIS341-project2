@@ -278,9 +278,31 @@
 | --- | --- | --- | --- |
 | 🔴 **P1** | **只能一個使用者介面** — ~~`demo`（cell 15）與 `full_demo`（cell 40）是兩個 `gr.Blocks`~~ | 教授明說會不知道評哪個 | ✅ 已完成（條件式啟動 + 統一變數名 `demo`） |
 | 🔴 **P1** | **`ui.py` 的 Tab 條件化** — ~~`build_interface()` 無條件建 3 個 Tab，Step 4 的介面有 2 個空 Tab~~ | Step 4 = 5 分 | ✅ 已完成（`if albums:` / `if duplicates:`） |
-| 🔴 **P1** | **Step 4 四張查詢截圖** — `assets/screenshots/` 只有 albums.png、duplicates.png，沒有四組查詢 | A.1 = 2 分 | 未做（需人工截圖） |
+| ✅ **P1** | **Step 4 四張查詢截圖** — ~~誤判為不存在~~，實際以附件嵌在 cell 16 | Step 4 = 2 分 | ✅ 已存在，不需重截 |
 | 🟡 **P2** | **`artifacts/` 未進版控** — 講師 clone 後 6.3–6.5 跑不了 | Extras 展示 | 未做 |
 | 🟢 **P3** | **Colab 相容** — 已修好且在 Colab 實測通過，只在分支上 | 純備援 | 已完成，待最後 merge |
+
+#### Step 4 的四張截圖：已存在（不需重截）
+
+原本記為「未做」，是**誤判** —— 只查了 `assets/screenshots/`（只有 albums.png、duplicates.png），
+沒去讀 notebook 的 `attachments`。實際位置是**以附件嵌在 cell 16**，dev 與 submission 兩份都有。
+
+| 檔名 | 查詢 | 類型 | 尺寸 | 驗證 |
+| --- | --- | --- | --- | --- |
+| `step5-q1.png` | `a person playing guitar` | 單一明確 | 1766×571 | PNG 有效、可讀 |
+| `step5-q3.png` | `a Border Collie in forest` | 單一明確（與直接呼叫 `search()` 對照） | 1747×562 | PNG 有效、可讀 |
+| `step5-q5.png` | `a dog` | 多重匹配 | 1748×567 | PNG 有效、可讀 |
+| `step5-q8.png` | `a cosplayer` | **缺席主題** | 1763×577 | PNG 有效、可讀 |
+
+requirement 明確允許重複使用（L65）：
+> "The four screenshots in Step 5 also serve as evidence for Step 4."
+
+對應評分列：Step 4「Readable screenshots of four requests, including one whose subject is missing」= 2 分。
+四張都含 Query 輸入框、Search 按鈕、5 張縮圖與 `ID — similarity` 標籤，且「缺席主題」的 q8 有在裡面。
+
+**已知限制**：截圖日期是 2026-12-03，早於 2026-12-04 的 QuickGELU 修正，
+similarity 小數與個別名次與現行索引有微差。notebook 的 cell 16 已用文字揭露這件事，
+並指明「現行索引的完整數字以下一格的表格為準」。**不需重截**。
 
 #### P1「一個介面」的實作方式與驗證
 
