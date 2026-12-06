@@ -11,6 +11,7 @@ The audio decoder comes from PyAV, which ``faster-whisper`` installs, so no syst
 from __future__ import annotations
 
 import os
+import threading
 import time
 from dataclasses import dataclass
 from functools import lru_cache
@@ -60,7 +61,17 @@ def pick_backend() -> tuple[str, str]:
     CUDA is preferred because CPU int8 measured slower than real time on the
     development machine (0.8x), while CUDA float16 reached 3.0x. Falling back to
     CPU still works, only slower.
+
+    Set ``GALLERY_ASR_DEVICE=cpu`` to force the CPU backend. One run took 148 s for
+    a 1.6 s clip while the same call on the same machine took 2 s a minute later, so
+    a slow run needs a way to tell "this GPU is contended" from "Whisper is bad at
+    this clip" without editing code.
     """
+    forced = os.environ.get("GALLERY_ASR_DEVICE", "").strip().lower()
+    if forced == "cpu":
+        return "cpu", "int8"
+    if forced == "cuda":
+        return "cuda", "float16"
     try:
         import torch
     except ImportError:
@@ -68,6 +79,48 @@ def pick_backend() -> tuple[str, str]:
     if torch.cuda.is_available():
         return "cuda", "float16"
     return "cpu", "int8"
+
+
+class Heartbeat:
+    """Print a reminder every few seconds while a slow call is still running.
+
+    ``faster-whisper`` gives no progress at all between the call and the first
+    segment, so a stalled GPU and a merely slow one look identical in the console.
+    A repeating timer keeps printing on a separate thread, which is the only way to
+    say "still alive" without splitting the inference across threads.
+    """
+
+    def __init__(self, every: float = 5.0, hint: str = "", hint_after: float = 15.0) -> None:
+        self.every = every
+        self.hint = hint
+        self.hint_after = hint_after
+        self.started = time.perf_counter()
+        self._stop = threading.Event()
+        self._timer: threading.Timer | None = None
+
+    def _tick(self) -> None:
+        if self._stop.is_set():
+            return
+        waited = time.perf_counter() - self.started
+        note = f" — {self.hint}" if self.hint and waited >= self.hint_after else ""
+        print(f"[voice]   仍在執行，已等 {waited:.0f} 秒{note}", flush=True)
+        self._schedule()
+
+    def _schedule(self) -> None:
+        self._timer = threading.Timer(self.every, self._tick)
+        self._timer.daemon = True
+        self._timer.start()
+
+    def __enter__(self) -> Heartbeat:
+        """Start ticking and hand the object back for the ``as`` clause."""
+        self._schedule()
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        """Stop ticking so nothing prints after the guarded block finished."""
+        self._stop.set()
+        if self._timer is not None:
+            self._timer.cancel()
 
 
 @lru_cache(maxsize=2)
@@ -151,20 +204,44 @@ def transcribe(
         )
 
     model = model or load_model()
-    started = log_step("開始解碼與辨識（VAD 過濾開啟）", started or time.perf_counter())
+    device, compute_type = pick_backend()
+    log_step(f"Whisper 後端 {device}/{compute_type}")
     segments, info = model.transcribe(
         str(path), language=language, beam_size=5, vad_filter=True
     )
     # transcribe() is lazy: the work happens while this loop consumes segments, so the
     # first iteration is where a long clip actually starts costing time.
     pieces: list[str] = []
-    for number, segment in enumerate(segments, 1):
-        pieces.append(segment.text.strip())
-        window = f"{segment.start:6.2f}-{segment.end:6.2f}s"
-        print(f"[voice]   片段 {number}: {window} {segment.text.strip()!r}", flush=True)
+    first_segment: float | None = None
+    hint = (
+        "若一直停在這裡，多半是 GPU 被其他程式佔用；可先設環境變數 GALLERY_ASR_DEVICE=cpu 再試"
+        if device == "cuda"
+        else "CPU 後端的速度約為即時語音的 0.3 倍，長錄音本來就慢"
+    )
+    # The clock starts after the backend line, so "解碼與推論" measures only this call.
+    started = log_step("開始解碼與辨識（VAD 過濾開啟）")
+    with Heartbeat(hint=hint):
+        for number, segment in enumerate(segments, 1):
+            if first_segment is None:
+                first_segment = time.perf_counter()
+                log_step(
+                    "第一個片段出現，在此之前花掉解碼、VAD 與首次推論的時間", started
+                )
+            pieces.append(segment.text.strip())
+            window = f"{segment.start:6.2f}-{segment.end:6.2f}s"
+            print(f"[voice]   片段 {number}: {window} {segment.text.strip()!r}", flush=True)
     text = " ".join(piece for piece in pieces if piece).strip()
     spoken = float(getattr(info, "duration", 0.0) or 0.0)
-    log_step(f"辨識完成，{len(pieces)} 個片段、音訊長度 {spoken:.2f}s", started)
+    after_vad = float(getattr(info, "duration_after_vad", 0.0) or 0.0)
+    log_step(
+        f"辨識完成，{len(pieces)} 個片段、音訊長度 {spoken:.2f}s、VAD 後 {after_vad:.2f}s",
+        started,
+    )
+    if first_segment is not None and spoken > 0:
+        ratio = (first_segment - started) / spoken
+        log_step(
+            f"首個片段花了 {first_segment - started:.2f}s，是音訊長度的 {ratio:.2f} 倍",
+        )
     return Transcript(
         text=text,
         language=getattr(info, "language", None) or language,

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import builtins
+import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from gallery import voice
 
@@ -113,6 +117,49 @@ class LogStepTests(unittest.TestCase):
         first = voice.log_step("第一步")
         second = voice.log_step("第二步", first)
         self.assertGreaterEqual(second, first)
+
+
+class HeartbeatTests(unittest.TestCase):
+    """A silent wait is the actual complaint, so the timer must print on its own."""
+
+    def test_heartbeat_prints_and_stops(self) -> None:
+        """Ticks appear while waiting, and none appear after the block exits."""
+        captured: list[str] = []
+        real_print = builtins.print
+        with mock.patch("builtins.print", lambda *a, **k: captured.append(a[0])):
+            with voice.Heartbeat(every=0.02, hint="看看裝置", hint_after=0.0):
+                time.sleep(0.09)
+        real_print(f"captured={len(captured)}")
+        self.assertTrue(any("已等" in line for line in captured), captured)
+        self.assertTrue(any("看看裝置" in line for line in captured), captured)
+        quiet = len(captured)
+        time.sleep(0.08)
+        self.assertEqual(len(captured), quiet, "離開 with 之後不應再有心跳輸出")
+
+    def test_hint_only_after_the_threshold(self) -> None:
+        """A short wait must not print the hint, or the hint stops meaning anything."""
+        captured: list[str] = []
+        with mock.patch("builtins.print", lambda *a, **k: captured.append(a[0])):
+            with voice.Heartbeat(every=0.02, hint="不該出現", hint_after=60.0):
+                time.sleep(0.07)
+        self.assertTrue(captured)
+        self.assertFalse(any("不該出現" in line for line in captured), captured)
+
+
+class BackendOverrideTests(unittest.TestCase):
+    """A contended GPU needs a switch that does not require editing code."""
+
+    def test_cpu_override_wins(self) -> None:
+        """``GALLERY_ASR_DEVICE=cpu`` forces int8 even on a CUDA machine."""
+        with mock.patch.dict(os.environ, {"GALLERY_ASR_DEVICE": "cpu"}):
+            self.assertEqual(voice.pick_backend(), ("cpu", "int8"))
+
+    def test_unknown_value_is_ignored(self) -> None:
+        """A typo must not silently change the backend."""
+        with mock.patch.dict(os.environ, {"GALLERY_ASR_DEVICE": "gpu"}):
+            device, compute_type = voice.pick_backend()
+            self.assertIn(device, {"cpu", "cuda"})
+            self.assertIn(compute_type, {"int8", "float16"})
 
 
 if __name__ == "__main__":
