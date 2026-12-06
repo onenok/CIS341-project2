@@ -22,8 +22,10 @@ import gradio as gr
 
 from . import labels, voice
 from .albums import Album, find_album, rename_album
+from .config import ARTIFACT_DIR, EXTRA_DIR, PHOTO_DIR, VIDEO_DIR
 from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
 from .search import Hit
+from .video import FRAME_DIR
 
 #: ``(query, k) -> [(path, score), ...]``, best match first.
 SearchFn = Callable[[str, int], Sequence[tuple[Path, float]]]
@@ -50,6 +52,30 @@ NO_TAGS_LABEL = "無標籤"
 NOT_LABELLED_LABEL = "未標註"
 #: Shown in the enlarged view before any thumbnail is clicked.
 PREVIEW_HINT = "點選任一縮圖，這裡會顯示放大圖與該張的評級、標籤。"
+
+
+def serve_paths() -> list[str]:
+    """Return every folder Gradio has to be allowed to hand to the browser.
+
+    Gradio only serves files that live under the process working directory, the
+    temp folder, or ``allowed_paths``. A kernel started inside ``notebooks/``
+    therefore throws ``InvalidPathError`` on the first photo outside it, so the
+    data folders are listed explicitly here instead of being spelled out in the
+    notebook.
+
+    The list has to cover every folder whose files can end up in a widget: the
+    photo folders, the artefact folder (album covers), the clip folder (the video
+    player) and :data:`gallery.video.FRAME_DIR` (the thumbnails of video hits).
+    Missing one only fails when a query happens to hit that folder, which is why
+    it looks like "some queries work, some do not".
+    """
+    return [
+        str(PHOTO_DIR),
+        str(EXTRA_DIR),
+        str(ARTIFACT_DIR),
+        str(VIDEO_DIR),
+        str(FRAME_DIR),
+    ]
 
 
 def describe_labels(photo_id: str) -> tuple[str, str] | None:
@@ -329,16 +355,29 @@ def build_interface(
 
     def run_voice(
         audio_path: str | None,
+        progress=gr.Progress(),
     ) -> tuple[str, list[tuple[str, str]], str]:
         """Transcribe a recording and search with what was heard.
 
         The transcript is returned to the textbox so the user can see what the app
         heard, correct a misheard word, and press Search again without recording.
+        Each stage prints its own timing to the kernel console, because a slow
+        Gradio event only shows "processing" and gives no hint which call is busy;
+        the progress bar names the stage that is running.
         """
+        progress(0.05, desc="讀取錄音")
+        started = voice.log_step(f"Voice Search：收到 {audio_path!r}")
+        progress(0.2, desc="Whisper 轉錄中（第一次要先載入模型）")
         transcript = voice.transcribe(audio_path)
         if not transcript.usable:
+            voice.log_step("沒有可用的轉錄文字，結束", started)
+            progress(1.0, desc="沒有辨識到可用的詞")
             return "", [], voice.NO_SPEECH_MESSAGE
+        progress(0.75, desc=f"搜尋「{transcript.text}」")
+        voice.log_step(f"開始搜尋 {transcript.text!r}（k={k}）", started)
         items, status = format_results(search(transcript.text, k))
+        voice.log_step(f"搜尋與繪製完成，{len(items)} 個結果", started)
+        progress(1.0, desc="完成")
         return transcript.text, items, status
 
     def show_album(state: list[Album], album_id: str | None) -> tuple[list[tuple[str, str]], str]:

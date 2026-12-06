@@ -11,10 +11,12 @@ from gallery import voice
 
 
 class FakeSegment:
-    """Stand-in for a faster-whisper segment, which only carries text here."""
+    """Stand-in for a faster-whisper segment: text plus the window it was spoken in."""
 
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, start: float = 0.0, end: float = 1.0) -> None:
         self.text = text
+        self.start = start
+        self.end = end
 
 
 class FakeModel:
@@ -84,6 +86,33 @@ class BackendTests(unittest.TestCase):
         self.assertIn(device, {"cpu", "cuda"})
         self.assertIn(compute_type, {"int8", "float16"})
         self.assertEqual(device == "cuda", compute_type == "float16")
+
+
+class ProbeDurationTests(unittest.TestCase):
+    """The length is logged before decoding so a long clip is visible immediately."""
+
+    def test_known_recording_reports_its_length(self) -> None:
+        """The committed mic recording is 3.48 seconds long."""
+        wav = Path(__file__).resolve().parents[1] / "data" / "voice" / "red_flower_mic.wav"
+        self.assertTrue(wav.is_file(), wav)
+        self.assertAlmostEqual(voice.probe_duration(wav), 3.48, delta=0.05)
+
+    def test_unreadable_file_returns_zero(self) -> None:
+        """A file that is not audio must not raise, or the log itself would fail."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "not-audio.wav"
+            path.write_bytes(b"not really audio")
+            self.assertEqual(voice.probe_duration(path), 0.0)
+
+
+class LogStepTests(unittest.TestCase):
+    """The stage log has to reach the console immediately, not sit in a buffer."""
+
+    def test_log_step_returns_a_clock_for_the_next_stage(self) -> None:
+        """Each call returns the timestamp the next stage measures against."""
+        first = voice.log_step("第一步")
+        second = voice.log_step("第二步", first)
+        self.assertGreaterEqual(second, first)
 
 
 if __name__ == "__main__":

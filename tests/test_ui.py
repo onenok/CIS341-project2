@@ -36,6 +36,7 @@ from gallery.ui import (
     preview_of,
     preview_of_hit,
     rename_and_rerender,
+    serve_paths,
 )
 from gallery.video import VideoFrame
 
@@ -241,6 +242,16 @@ class BuildInterfaceTests(unittest.TestCase):
         self.assertIn("放大檢視", labels)
         handlers = [getattr(dependency.fn, "__name__", "") for dependency in demo.fns.values()]
         self.assertIn("show_preview", handlers)
+
+    def test_serve_paths_covers_every_folder_the_ui_returns(self) -> None:
+        """Every folder the UI can return sits outside notebooks/."""
+        paths = serve_paths()
+        self.assertEqual(len(paths), 5)
+        for path in paths:
+            self.assertTrue(Path(path).is_dir(), path)
+        joined = " ".join(paths)
+        self.assertIn("extra", joined)
+        self.assertIn("video_frames", joined)
 
 
 class MixedResultsTests(unittest.TestCase):
