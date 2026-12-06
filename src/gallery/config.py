@@ -21,6 +21,9 @@ VIDEO_SUFFIXES = {".mp4"}
 #: Source clips for the video extra; the MP4s are git-ignored, their sources.csv is not.
 VIDEO_DIR = DATA_DIR / "videos"
 
+#: Hand-made verdicts on the stored quality ratings; under data/ so they are versioned.
+QUALITY_MARKS = DATA_DIR / "annotations" / "quality_marks.csv"
+
 ASR_MODEL_DIR = ARTIFACT_DIR / "whisper"
 
 CLIP_MODEL_NAME = "ViT-B/32"

@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from gallery.quality_review import UNREVIEWED, QualityStore
+from gallery import labels
+from gallery.quality_review import UNREVIEWED, QualityStore, rating_text
 
 
 class StoreTestCase(unittest.TestCase):
@@ -111,6 +112,21 @@ class DescribeTests(StoreTestCase):
         )
         if index is not None:
             self.assertEqual(self.store.tags_for(index), "無標籤")
+
+
+    class RatingTextTests(unittest.TestCase):
+        """`rating_text` is what the notebook prints for each reviewed photo."""
+
+        def test_rated_photo_matches_the_stored_label(self):
+            """A rated photo returns its stored label unchanged."""
+            photo_id = next(
+                pid for pid in sorted(labels.photo_ids()) if labels.quality(pid) is not None
+            )
+            self.assertEqual(rating_text(photo_id), labels.quality_label(photo_id))
+
+        def test_photo_without_an_assessment_is_unrated(self):
+            """An unknown id reads as unrated rather than raising."""
+            self.assertEqual(rating_text("no-such-photo"), "未評級")
 
 
 if __name__ == "__main__":

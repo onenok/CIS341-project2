@@ -12,7 +12,7 @@ from threading import RLock
 import gradio as gr
 
 from . import labels
-from .config import EXTRA_DIR, PHOTO_DIR
+from .config import EXTRA_DIR, PHOTO_DIR, QUALITY_MARKS
 from .index import scan_gallery
 
 MARK_COLUMNS = ("photo_id", "model_score", "verdict", "marked_at")
@@ -22,6 +22,18 @@ VERDICTS = ("同意", "應更好", "應更差")
 UNREVIEWED = "未審核"
 REPLACE_ATTEMPTS = 5
 REPLACE_BACKOFF_SECONDS = 0.05
+
+
+def rating_text(photo_id: str) -> str:
+    """Return the stored rating as one line, for example ``2：部分細節流失``."""
+    score = labels.quality(photo_id)
+    if score is None:
+        return "未評級"
+    found = labels.quality_label(photo_id)
+    if not found:
+        return str(score)
+    # The stored label already starts with the score for rated photos.
+    return found if found.startswith(str(score)) else f"{score}：{found}"
 
 
 class QualityStore:
@@ -96,15 +108,7 @@ class QualityStore:
 
     def rating_for(self, index: int) -> str:
         """Return the stored rating, for example ``2：部分細節流失``."""
-        photo_id = self.photos[index].photo_id
-        score = labels.quality(photo_id)
-        if score is None:
-            return "未評級"
-        found = labels.quality_label(photo_id)
-        if not found:
-            return str(score)
-        # The stored label already starts with the score for rated photos.
-        return found if found.startswith(str(score)) else f"{score}：{found}"
+        return rating_text(self.photos[index].photo_id)
 
     def tags_for(self, index: int) -> str:
         """Return the stored tags of a photo as one comma-separated line."""
@@ -315,11 +319,7 @@ def build_interface(marks_path: Path, photos: list | None = None) -> gr.Blocks:
 
 def main() -> None:
     """Launch the quality reviewer on localhost."""
-    project_root = Path(__file__).resolve().parents[2]
-    demo = build_interface(
-        # Under data/ so the hand-made verdicts are versioned: artifacts/ is ignored.
-        project_root / "data" / "annotations" / "quality_marks.csv"
-    )
+    demo = build_interface(QUALITY_MARKS)
     # Pinned so it never lands on 7860, which the tag reviewer already uses.
     demo.launch(
         server_name="127.0.0.1",

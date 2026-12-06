@@ -41,7 +41,7 @@
 
 | # | 項目 | 分數 | 預估 | 依據 | 阻塞 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | 檢視頁已完成（`python -m gallery.quality_review`）；**文字必須你本人寫** |
+| 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | 檢視頁已完成（`python -m gallery.quality_review`）；notebook 6.3.7 已只列出 14 張不一致的相片並留空結論格；**文字必須你本人寫** |
 | 2 | ~~Step 4 的獨立放大預覽面板~~ | ~~+0.5~~ | — | rubric A-4 | ✅ **已完成 2026-12-06**（`PREVIEW_HINT`／`preview_of()`／`show_preview`，測試 17 → 21） |
 | 3 | **填貢獻表**（cell 0 三列） | 屬 A.1 揭露風險 | 0.5 h | 規格 §2 | 要先和 Angus／Cardo 對 E-0 |
 | 4 | **A.1 繼續補列** | — | 隨時 | 規格 A.4 | 無 |
@@ -274,7 +274,7 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
   - 高低分與意外案例（A.2 同一列，兩項**合計 2 分**）
   - 展示最高與最低評分的照片 → ✅ cell 6.3.5
   - **討論你會給不同評分的例子** → ❌ **仍缺，這是 B-3 唯一還沒拿的 2 分**
-    - notebook 6.3.7 已有評級分佈與檢視表（低評級 34 張＋抽樣 12 張）
+    - notebook 6.3.7 已改為只列出 `data/annotations/quality_marks.csv` 裡判為「應更好／應更差」的 14 張相片與模型評級，下方保留一格 markdown 待本人寫結論
     - 逐張檢視的工具已備：`python -m gallery.quality_review`（`src/gallery/quality_review.py`），一次顯示一張、選判斷即寫入 `data/annotations/quality_marks.csv`，回首已審核的照片仍顯示上次判斷
     - 仍待使用者本人看完並寫下討論文字
     - 規格舉例：「模型是否因為背景模糊而壓低分數，但主體其實很清楚？」
@@ -856,7 +856,7 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
   - [X] 展示最高與最低評分照片（cell 6.3.5）
   - [X] **讓 `ui.py` 顯示評分／Unrated**（1.5 分，rubric L331，commit `95c7817`）
   - [ ] **補「我會給不同評分的例子」討論**（2 分，rubric L332，**唯一 0 分的 baseline 相鄰項**）
-    - cell 37（6.3.7）已改為評級分佈＋極值檢視表；判讀文字仍待本人撰寫
+    - cell 42（6.3.7）已改為只列出 14 張「我判斷與模型不同」的相片與評級；判讀文字格已留空待本人撰寫
     - **前置條件已備**：`python -m gallery.quality_review` 開啟逐張檢視頁（一次一張、記下「同意／應更好／應更差」）
       - 資料來源：`artifacts/decider_results.json` 的 `rec["raw_response"]["answers"]["quality"]`
       - 已備妥的候選：`pexels-photo-19310131`（400×400、淺景深、`clear_3` 0.4949 vs `some_detail_lost_2` 0.4839，差距 0.0110）
