@@ -125,4 +125,15 @@ def load_index(out_dir: Path = INDEX_DIR) -> tuple[list[Photo], np.ndarray]:
         raise ValueError(
             f"{out_dir} is inconsistent: {len(photos)} photos, {matrix.shape} matrix"
         )
+    if matrix.shape[1] != EMBEDDING_DIM:
+        raise ValueError(
+            f"{out_dir} holds {matrix.shape[1]}-dimensional vectors but the model "
+            f"produces {EMBEDDING_DIM}; rebuild the index"
+        )
+    norms = np.linalg.norm(matrix, axis=1)
+    if norms.size and not np.allclose(norms, 1.0, atol=1e-3):
+        raise ValueError(
+            f"{out_dir} matrix rows are not unit length "
+            f"(min {norms.min():.3f}, max {norms.max():.3f}); rebuild the index"
+        )
     return photos, matrix
