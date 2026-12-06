@@ -73,7 +73,8 @@ project2/
 │   ├── search.py                          餘弦相似度排序（CLIP 編碼待補）
 │   ├── ui.py                              Gradio 介面（待補）
 │   ├── manual_label_review.py             本機 Gradio 人工標記審核工具
-│   └── disagreement_review.py            本機 Gradio 6.3.4 分歧說明工具
+│   ├── disagreement_review.py            本機 Gradio 6.3.4 分歧說明工具
+│   └── quality_review.py                 本機 Gradio 逐張品質評級審核工具
 ├── tools/                                 一次性腳本（解壓、同步、Wikimedia 收集）
 ├── docs/                                  PLAN.md、分工表
 ├── data/
@@ -241,6 +242,14 @@ numpy           2.5.5
 介面一次顯示一列「人工 vs 模型」分歧（圖片置中，下方是標籤題目、判定標準與兩個判定結果，再下面是說明輸入框）。說明以 `(photo_id, tag)` 為鍵，立即寫回 `artifacts/tag_disagreement_notes.csv`，同一張相片的多個標籤互不覆蓋。說明留空的列視為未完成，「儲存並下一張」會循環到下一列未填的列。
 
 若重新看圖後承認原本標錯，在頁面下方展開「✏️ 修正這張的人工標籤」，即可當場改該相片的 10 個標籤並立即寫回 `artifacts/manual_labels_50.csv`；面板會即時顯示「目前人工與模型是否一致」。改完重跑 notebook 的 6.3.4，變成一致的列會自動從分歧清單消失；按「🔄 重新載入 CSV」可不必重啟工具就重新讀取。標籤是人工判定的依據，重跑 6.3.4／6.3.5 不會呼叫 OpenRouter，也不會使 Decider 快取失效。此工具只讀取 6.3.4 產生的 `tag_disagreements_50.csv`，不會呼叫 OpenRouter；重跑 6.3.4 只會覆寫分歧清單，不會動到已填的說明。
+
+### 6.3.7 品質評級逐張審核
+
+```powershell
+.\.venv\Scripts\python.exe -m gallery.quality_review
+```
+
+介面一次只顯示一張相片與它的模型評級、標籤。選「同意／應更好／應更差」即寫回 `data/annotations/quality_marks.csv`（欄位 `photo_id, model_score, verdict, marked_at`，與模型答案分開保存），選「未審核」會清除該張的判斷。「← 上一張／下一張／下一張未審核 →」可跳頁；回到已審核的相片時，單選鈕與「我的判斷」會顯示上次的結果。這份判斷是 6.3.7 討論意外評級時的依據，因此放在版控內而非 `artifacts/`。此工具只讀取本機快取，不會呼叫 OpenRouter。
 
 ### Wikimedia Commons 圖片收集
 
