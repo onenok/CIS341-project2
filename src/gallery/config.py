@@ -16,6 +16,10 @@ ARTIFACT_DIR = ROOT / "artifacts"
 INDEX_DIR = ARTIFACT_DIR / "index"
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+VIDEO_SUFFIXES = {".mp4"}
+
+#: Source clips for the video extra; the MP4s are git-ignored, their sources.csv is not.
+VIDEO_DIR = DATA_DIR / "videos"
 
 ASR_MODEL_DIR = ARTIFACT_DIR / "whisper"
 

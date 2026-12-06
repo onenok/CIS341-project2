@@ -337,13 +337,20 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
   - 純影片搜尋：上限 **5 分**
   - 混合照片＋影片、等距抽幀：上限 **6 分**
   - 混合照片＋影片、PySceneDetect：上限 **10 分**
-- 現況：❌ 完全未實作。`pyproject.toml` **無 pyscenedetect**；`data/` 內無任何影片檔
-- 環境實測（2026-12-05）
-  - 未安裝：`opencv-python`、`imageio`、`imageio-ffmpeg`、`pyscenedetect`、`av`、`moviepy`
-  - **`ffmpeg` 不在 PATH**，但 PySceneDetect 走 OpenCV 的 `VideoStreamCv2` 解碼，**不需要 ffmpeg CLI**；`pip install imageio-ffmpeg` 也能直接換到一支 bundled ffmpeg.exe
-  - **`data/extra/extra.rar` 內只有 250 張圖（222 jpg + 28 png），完全沒有影片**（用 7-Zip 列檔驗證）→ 影片素材必須自己去抓（Pexels 免費影片等），這是純新增成本
-  - 最貴的不是抽幀，是「照片與影片幀合併成同一個排序」＋「播放器與時間戳」——這兩件事要動 `search.py` 的回傳結構與 `ui.py` 的 `format_results()`，也就是**跨到 Angus 與你的檔案**
-  - 因此 Extra 8 **沒有便宜的降級版本**：6 分版的抽幀可以等距取，但混合排序與播放仍然是必須做的工作
+- 現況 ✅ — `src/gallery/video.py`（抽幀、向量快取）、`search.py` 的 `Hit` 與 `rank_mixed()`、`ui.py` 的播放器、`tests/test_video.py`（24 tests）、notebook 6.8（4 格含驗證）、截圖 `assets/screenshots/video_search.png`
+  - 素材：Pexels 8 段免費授權短片（共 75 MB），原始網址記在 `data/videos/sources.csv`；MP4 不進版控
+  - 抽幀：PySceneDetect `ContentDetector`（threshold 27、min scene 1 秒）找切點；**超過 8 秒的場景再等分、每段取中點** → 31 幀（city-street 11、forest 9、flower 3、bird／cat／person-walking 各 2、rain／sunset 各 1）
+  - 為什麼要等分：這 8 段多為單一長鏡頭，只靠切點總共只取到 4 幀（city-street 86 秒只有 1 個場景），對 86 秒的片段太粗；仍是場景式抽樣（10 分封頂）
+  - 向量：與照片同一組 CLIP 影像編碼器與 `preprocess`，矩陣 (31, 512)、每列 L2 = 1.0；縮圖＋`data/video_frames/frames.json` 進版控（1.30 MB），向量放 `artifacts/video_index/embeddings.npy`（不進版控，可由縮圖重建）
+  - 統一排序實測：`a cat looking up`、`a bird on a branch`、`a forest with tall trees` 的影片幀排第 1；`cars on a street` 的影片幀第 3（0.2536），同一段影片只留分數最高的那一幀
+  - 開場鏡頭之後的匹配：`city-street-19899275 @ 00:35.37`（該片最早取樣點是 00:03.94）；用「從頭循序解碼」獨立取同一時間的畫格比對，平均絕對差 8.83/255
+  - 弱匹配：`the sun touching the horizon` 未被取樣的 00:05.50／00:06.50 分數（0.2343／0.2356）反而低於取樣幀 00:03.50（0.2442）→ 不是抽樣缺口，是 CLIP 分不出「黃昏天空」與「太陽貼地平線」
+  - 漏匹配：`a dog running on grass` 在 31 幀的最高分是花（0.2012）→ 這 8 段影片沒有狗，屬素材缺口
+- 環境實測（2026-12-14 更新）
+  - 已安裝：`scenedetect` 0.7.4、`opencv-python` 5.1.0、`av` 12.3.0、`Pillow` 11.3.0
+  - **`ffmpeg` 不在 PATH**，但 PySceneDetect 走 OpenCV 的 `VideoStreamCv2` 解碼，抽幀不需要 ffmpeg CLI（只有 `split-video` 才需要）
+  - `data/extra/extra.rar` 內只有 250 張圖（222 jpg + 28 png），完全沒有影片 → 影片素材是另外從 Pexels 抓的
+  - `container.seek(offset, stream=...)` 的 offset 單位是該 stream 的 `time_base`（本專案素材為 1/30000），不是微秒；用微秒會跳到片尾，取到的時間戳全錯
 
 ### B-9. Extra 9 — Smart albums（5 分）
 
@@ -630,27 +637,27 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 | Extra 3         | 5    | **3.5**     | 意外評級討論 2（顯示 1.5 已補） |
 | Extra 4/5/6     | 20   | **0** | 全部未實作                 |
 | Extra 7         | 5    | **5.0** | —（2026-12-05 完成）       |
-| Extra 8         | 10   | **0** | 未實作                     |
+| Extra 8         | 10   | **10.0** | —（2026-12-14 完成，混合排序＋播放器） |
 | Extra 9         | 5    | 5.0         | —                         |
 | Extra 10        | 5    | 5.0         | —                         |
 | Presentation    | 20   | ?           | 未發生                     |
 
-**目前實測 extras 合計 ≈ 21.0 / 50**（2.5 + 5.0 + 3.5 + 5 + 5）
+**目前實測 extras 合計 ≈ 31.0 / 50**（2.5 + 5.0 + 3.5 + 5 + 5 + 10）
 
-（兩版前的 17.5 → 19.5：Extra 7 由 0 → 5、Extra 3 由 1.5 → 3.5；19.5 → **21.0**：Extra 2 由 3.5 → 5.0）
+（兩版前的 17.5 → 19.5：Extra 7 由 0 → 5、Extra 3 由 1.5 → 3.5；19.5 → **21.0**：Extra 2 由 3.5 → 5.0；21.0 → **31.0**：Extra 8 由 0 → 10）
 
 **目前實測 baseline 合計 ≈ 29.5 / 30**（2.5 + 7.5 + 10.0 + 4.5 + 5.0）
 
 ### E-1b. 距離 50 分上限還差多少
 
-extras 上限 50，現有 21.0 → **還差 29.0 分**。已承諾但未動的：
+extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的：
 
 | 來源 | 可補分數 | 狀態 |
 | --- | --- | --- |
 | Cardo 的 Extra 4 / 5 / 6 | 20 | ❌ 全未實作 |
 | Extra 3 意外評級討論 | 2 | ❌ 待你本人看圖後寫 |
-| Extra 8 影片（10／6／5 分封頂） | 10 | ❌ 未實作，素材要自己抓 |
-| **合計** | **32** | 只要再多做 **29** 就封頂 |
+| Extra 8 影片（10／6／5 分封頂） | 10 | ✅ 完成（2026-12-14，走 10 分級） |
+| **合計** | **22** | 只要再多做 **19** 就封頂 |
 
 ### E-2. 單點故障（整段歸零風險）
 

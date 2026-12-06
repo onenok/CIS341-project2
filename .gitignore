@@ -23,6 +23,10 @@ data/extra/*
 !data/extra/.gitkeep
 !data/extra/sources.csv
 
+# Source clips for the video extra: 75 MB of MP4s, but the Pexels URLs are versioned
+# in sources.csv and the 31 sampled thumbnails (data/video_frames/) are committed.
+data/videos/*.mp4
+
 # --- Generated artefacts (embeddings, saved model answers, caches) ---
 # Rebuild with the notebook; paid Decider answers should be backed up to Drive.
 artifacts/*

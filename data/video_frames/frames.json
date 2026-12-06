@@ -1,0 +1,219 @@
+[
+  {
+    "frame_id": "bird-854298@0003904ms",
+    "video_id": "bird-854298",
+    "video_path": "data/videos/bird-854298.mp4",
+    "seconds": 3.904,
+    "thumbnail": "data/video_frames/bird-854298-0003887.jpg"
+  },
+  {
+    "frame_id": "bird-854298@0011678ms",
+    "video_id": "bird-854298",
+    "video_path": "data/videos/bird-854298.mp4",
+    "seconds": 11.678,
+    "thumbnail": "data/video_frames/bird-854298-0011661.jpg"
+  },
+  {
+    "frame_id": "cat-7603588@0002436ms",
+    "video_id": "cat-7603588",
+    "video_path": "data/videos/cat-7603588.mp4",
+    "seconds": 2.436,
+    "thumbnail": "data/video_frames/cat-7603588-0002410.jpg"
+  },
+  {
+    "frame_id": "cat-7603588@0007241ms",
+    "video_id": "cat-7603588",
+    "video_path": "data/videos/cat-7603588.mp4",
+    "seconds": 7.241,
+    "thumbnail": "data/video_frames/cat-7603588-0007231.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0003937ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 3.937,
+    "thumbnail": "data/video_frames/city-street-19899275-0003930.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0011812ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 11.812,
+    "thumbnail": "data/video_frames/city-street-19899275-0011789.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0019653ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 19.653,
+    "thumbnail": "data/video_frames/city-street-19899275-0019648.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0027528ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 27.527,
+    "thumbnail": "data/video_frames/city-street-19899275-0027507.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0035369ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 35.369,
+    "thumbnail": "data/video_frames/city-street-19899275-0035367.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0043243ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 43.243,
+    "thumbnail": "data/video_frames/city-street-19899275-0043226.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0051118ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 51.118,
+    "thumbnail": "data/video_frames/city-street-19899275-0051085.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0058959ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 58.959,
+    "thumbnail": "data/video_frames/city-street-19899275-0058944.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0066833ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 66.833,
+    "thumbnail": "data/video_frames/city-street-19899275-0066804.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0074675ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 74.675,
+    "thumbnail": "data/video_frames/city-street-19899275-0074663.jpg"
+  },
+  {
+    "frame_id": "city-street-19899275@0082549ms",
+    "video_id": "city-street-19899275",
+    "video_path": "data/videos/city-street-19899275.mp4",
+    "seconds": 82.549,
+    "thumbnail": "data/video_frames/city-street-19899275-0082522.jpg"
+  },
+  {
+    "frame_id": "flower-4073700@0003070ms",
+    "video_id": "flower-4073700",
+    "video_path": "data/videos/flower-4073700.mp4",
+    "seconds": 3.07,
+    "thumbnail": "data/video_frames/flower-4073700-0003042.jpg"
+  },
+  {
+    "frame_id": "flower-4073700@0009142ms",
+    "video_id": "flower-4073700",
+    "video_path": "data/videos/flower-4073700.mp4",
+    "seconds": 9.142,
+    "thumbnail": "data/video_frames/flower-4073700-0009126.jpg"
+  },
+  {
+    "frame_id": "flower-4073700@0015215ms",
+    "video_id": "flower-4073700",
+    "video_path": "data/videos/flower-4073700.mp4",
+    "seconds": 15.215,
+    "thumbnail": "data/video_frames/flower-4073700-0015210.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0003737ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 3.737,
+    "thumbnail": "data/video_frames/forest-8424070-0003712.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0011144ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 11.144,
+    "thumbnail": "data/video_frames/forest-8424070-0011136.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0018385ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 18.385,
+    "thumbnail": "data/video_frames/forest-8424070-0018373.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0025425ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 25.425,
+    "thumbnail": "data/video_frames/forest-8424070-0025421.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0032499ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 32.499,
+    "thumbnail": "data/video_frames/forest-8424070-0032470.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0039540ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 39.539,
+    "thumbnail": "data/video_frames/forest-8424070-0039519.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0045879ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 45.879,
+    "thumbnail": "data/video_frames/forest-8424070-0045879.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0051585ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 51.585,
+    "thumbnail": "data/video_frames/forest-8424070-0051552.jpg"
+  },
+  {
+    "frame_id": "forest-8424070@0057257ms",
+    "video_id": "forest-8424070",
+    "video_path": "data/videos/forest-8424070.mp4",
+    "seconds": 57.257,
+    "thumbnail": "data/video_frames/forest-8424070-0057224.jpg"
+  },
+  {
+    "frame_id": "person-walking-9687457@0003800ms",
+    "video_id": "person-walking-9687457",
+    "video_path": "data/videos/person-walking-9687457.mp4",
+    "seconds": 3.8,
+    "thumbnail": "data/video_frames/person-walking-9687457-0003792.jpg"
+  },
+  {
+    "frame_id": "person-walking-9687457@0011400ms",
+    "video_id": "person-walking-9687457",
+    "video_path": "data/videos/person-walking-9687457.mp4",
+    "seconds": 11.4,
+    "thumbnail": "data/video_frames/person-walking-9687457-0011375.jpg"
+  },
+  {
+    "frame_id": "rain-3816407@0003400ms",
+    "video_id": "rain-3816407",
+    "video_path": "data/videos/rain-3816407.mp4",
+    "seconds": 3.4,
+    "thumbnail": "data/video_frames/rain-3816407-0003367.jpg"
+  },
+  {
+    "frame_id": "sunset-19314111@0003504ms",
+    "video_id": "sunset-19314111",
+    "video_path": "data/videos/sunset-19314111.mp4",
+    "seconds": 3.503,
+    "thumbnail": "data/video_frames/sunset-19314111-0003487.jpg"
+  }
+]

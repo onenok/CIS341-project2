@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from gallery import labels
 from gallery.albums import group_albums
 from gallery.duplicates import find_duplicates
 from gallery.index import Photo
+from gallery.search import Hit
 from gallery.ui import (
     BLANK_NAME_MESSAGE,
     NO_ALBUMS_MESSAGE,
@@ -20,6 +22,7 @@ from gallery.ui import (
     PICK_ALBUM_MESSAGE,
     PREVIEW_HINT,
     UNRATED_LABEL,
+    VIDEO_MISSING_MESSAGE,
     album_choices,
     album_summary,
     build_interface,
@@ -28,10 +31,13 @@ from gallery.ui import (
     format_album_covers,
     format_album_members,
     format_duplicate_pairs,
+    format_mixed,
     format_results,
     preview_of,
+    preview_of_hit,
     rename_and_rerender,
 )
+from gallery.video import VideoFrame
 
 
 def photos(count: int) -> list[Photo]:
@@ -235,6 +241,87 @@ class BuildInterfaceTests(unittest.TestCase):
         self.assertIn("放大檢視", labels)
         handlers = [getattr(dependency.fn, "__name__", "") for dependency in demo.fns.values()]
         self.assertIn("show_preview", handlers)
+
+
+class MixedResultsTests(unittest.TestCase):
+    """Extra 8: one ranked list holds photos and frames, and a frame result opens its clip."""
+
+    def setUp(self) -> None:
+        """Create one photo, one frame thumbnail and one clip on disk, then rank them."""
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        root = Path(self.folder.name)
+        photo_path = root / "p1.jpeg"
+        photo_path.write_bytes(b"photo")
+        self.thumbnail = root / "frame.jpg"
+        self.thumbnail.write_bytes(b"frame")
+        self.clip = root / "clip-1.mp4"
+        self.clip.write_bytes(b"video")
+        self.hits = [
+            Hit(kind="photo", score=0.62, photo=Photo(photo_id="p1", path=photo_path)),
+            Hit(
+                kind="frame",
+                score=0.55,
+                frame=VideoFrame(
+                    frame_id="clip-1@0035000ms",
+                    video_id="clip-1",
+                    video_path=self.clip,
+                    seconds=35.0,
+                    thumbnail=self.thumbnail,
+                ),
+            ),
+        ]
+
+    def test_one_list_keeps_both_kinds_in_score_order(self) -> None:
+        """The photo outranks the frame, and the frame caption carries clip plus timestamp."""
+        items, status = format_mixed(self.hits, lookup=lambda _: None)
+        self.assertEqual(items[0][0], str(self.hits[0].photo.path))
+        self.assertTrue(items[1][1].startswith("clip-1 @ 00:35.00 — similarity: 0.5500"))
+        self.assertEqual(status, "Showing 2 result(s): 1 photo(s), 1 video frame(s).")
+
+    def test_frame_result_opens_the_clip_at_the_clicked_item(self) -> None:
+        """Selecting the frame shows its thumbnail, names the time, and loads the clip."""
+        image, caption, video = preview_of_hit(self.hits, 1)
+        self.assertEqual(image, str(self.thumbnail))
+        self.assertIn("00:35.00", caption)
+        self.assertEqual(video, str(self.clip))
+
+    def test_photo_result_clears_the_player(self) -> None:
+        """A photo result must not leave the previous clip loaded underneath."""
+        image, _, video = preview_of_hit(self.hits, 0)
+        self.assertEqual(image, str(self.hits[0].photo.path))
+        self.assertIsNone(video)
+
+    def test_missing_clip_points_at_the_source_list(self) -> None:
+        """Without the MP4 the caption says where to get it instead of a broken path."""
+        hits = [
+            Hit(
+                kind="frame",
+                score=0.5,
+                frame=VideoFrame(
+                    frame_id="gone@0010000ms",
+                    video_id="gone",
+                    video_path=Path(self.folder.name) / "gone.mp4",
+                    seconds=10.0,
+                    thumbnail=self.thumbnail,
+                ),
+            )
+        ]
+        image, caption, video = preview_of_hit(hits, 0)
+        self.assertEqual(image, str(self.thumbnail))
+        self.assertIn(VIDEO_MISSING_MESSAGE, caption)
+        self.assertIsNone(video)
+
+    def test_mixed_interface_registers_the_video_player(self) -> None:
+        """Passing mixed_search is what adds the player; the photo-only tab has no video."""
+        with_player = build_interface(
+            lambda query, k: [], k=3, mixed_search=lambda query, k: list(self.hits)
+        )
+        labels = [getattr(block, "label", None) for block in with_player.blocks.values()]
+        self.assertIn("來源影片（選取影片結果後載入）", labels)
+        without_player = build_interface(lambda query, k: [], k=3)
+        plain = [getattr(block, "label", None) for block in without_player.blocks.values()]
+        self.assertNotIn("來源影片（選取影片結果後載入）", plain)
 
 
 if __name__ == "__main__":

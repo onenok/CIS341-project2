@@ -1,0 +1,336 @@
+"""Scene-based frame sampling for the video part of the gallery.
+
+PySceneDetect finds the cuts, one representative frame is taken from each detected
+scene, and any scene longer than :data:`MAX_SPAN_SECONDS` is divided into equal
+pieces so a single long take still contributes frames from different times. Each
+selected frame keeps the timestamp that was actually decoded, so the number shown
+in the interface points at the frame the viewer is looking at.
+
+Frames are written as JPEG thumbnails and encoded with the same
+:func:`gallery.embed.encode_images` call the photos use; that is what makes a photo
+score and a frame score comparable in one ranking.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+
+from .config import ARTIFACT_DIR, DATA_DIR, ROOT, VIDEO_DIR
+
+#: Frame thumbnails and the frame manifest. Committed: 31 JPEGs are small enough to
+#: ship, and they let the notebook rebuild the frame vectors anywhere (the source
+#: MP4s are 75 MB and stay out of the repo).
+FRAME_DIR = DATA_DIR / "video_frames"
+#: The frame embedding matrix. Not committed: no embedding matrix belongs in the repo.
+VECTOR_DIR = ARTIFACT_DIR / "video_index"
+#: Name of the frame manifest and of the matching embedding matrix.
+FRAME_MANIFEST_FILE = "frames.json"
+FRAME_EMBEDDING_FILE = "embeddings.npy"
+
+#: ContentDetector threshold. PySceneDetect's default; lower values split on motion.
+DEFAULT_THRESHOLD = 27.0
+#: Scenes shorter than this are treated as a flash or a transition artefact.
+MIN_SCENE_SECONDS = 1.0
+#: A longer scene is divided into equal pieces, one frame each.
+MAX_SPAN_SECONDS = 8.0
+#: Thumbnails are stored at this width; CLIP resizes to 224 anyway.
+THUMB_MAX_WIDTH = 480
+JPEG_QUALITY = 88
+
+
+@dataclass(frozen=True)
+class VideoClip:
+    """One source clip: stable ID plus the file it lives in."""
+
+    video_id: str
+    path: Path
+
+
+@dataclass(frozen=True)
+class Scene:
+    """A half-open ``[start, end)`` interval in seconds."""
+
+    start: float
+    end: float
+
+    @property
+    def duration(self) -> float:
+        """Length of the scene in seconds."""
+        return self.end - self.start
+
+
+@dataclass(frozen=True)
+class VideoFrame:
+    """One selected frame: where it came from, when, and the thumbnail that holds it."""
+
+    frame_id: str
+    video_id: str
+    video_path: Path
+    seconds: float
+    thumbnail: Path
+
+    @property
+    def timestamp(self) -> str:
+        """Return the timestamp as ``MM:SS.ss``, the form shown in results."""
+        return format_timestamp(self.seconds)
+
+
+def format_timestamp(seconds: float) -> str:
+    """Return ``MM:SS.ss`` so a displayed time can be found in a player."""
+    minutes, remainder = divmod(max(float(seconds), 0.0), 60.0)
+    return f"{int(minutes):02d}:{remainder:05.2f}"
+
+
+def scan_videos(folder: Path = VIDEO_DIR) -> list[VideoClip]:
+    """Return every ``.mp4`` in ``folder``, sorted by ID."""
+    if not folder.is_dir():
+        return []
+    clips = [VideoClip(path.stem, path) for path in sorted(folder.glob("*.mp4")) if path.is_file()]
+    return sorted(clips, key=lambda clip: clip.video_id)
+
+
+def probe(clip: VideoClip) -> tuple[float, float, int, int]:
+    """Return ``(duration, fps, width, height)`` for a clip, read from its container."""
+    import av
+
+    with av.open(str(clip.path)) as container:
+        stream = container.streams.video[0]
+        if stream.duration is not None:
+            duration = float(stream.duration * stream.time_base)
+        else:
+            duration = float(container.duration / 1_000_000)
+        fps = float(stream.average_rate) if stream.average_rate else 30.0
+        return duration, fps, stream.codec_context.width, stream.codec_context.height
+
+
+def detect_scenes(
+    clip: VideoClip,
+    *,
+    threshold: float = DEFAULT_THRESHOLD,
+    min_scene_seconds: float = MIN_SCENE_SECONDS,
+) -> list[Scene]:
+    """Return the scenes PySceneDetect finds, dropping flashes and the closing sliver.
+
+    A clip with no detectable cut still yields one scene spanning the whole clip, so
+    the caller never has to special-case a single continuous shot.
+    """
+    from scenedetect import ContentDetector, SceneManager, open_video
+
+    duration, fps, _, _ = probe(clip)
+    manager = SceneManager()
+    manager.add_detector(
+        ContentDetector(threshold=threshold, min_scene_len=max(int(fps * min_scene_seconds), 1))
+    )
+    manager.detect_scenes(open_video(str(clip.path)), show_progress=False)
+    scenes = [Scene(start.seconds, end.seconds) for start, end in manager.get_scene_list()]
+    scenes = [scene for scene in scenes if scene.duration >= min_scene_seconds]
+    if not scenes:
+        return [Scene(0.0, duration)]
+    first, last = scenes[0], scenes[-1]
+    if last.duration < min_scene_seconds:
+        scenes[-1] = Scene(last.start, min(last.end, duration))
+        first, last = scenes[0], scenes[-1]
+    # PySceneDetect starts the report at the first cut, not at 00:00.
+    if first.start > min_scene_seconds:
+        scenes.insert(0, Scene(0.0, first.start))
+    return scenes
+
+
+def split_scene(scene: Scene, max_span: float = MAX_SPAN_SECONDS) -> list[Scene]:
+    """Divide a long scene into equal pieces no longer than ``max_span`` seconds."""
+    if scene.duration <= max_span:
+        return [scene]
+    pieces = int(np.ceil(scene.duration / max_span))
+    step = scene.duration / pieces
+    return [Scene(scene.start + i * step, scene.start + (i + 1) * step) for i in range(pieces)]
+
+
+def sampling_points(scene: Scene) -> float:
+    """Return the middle of a piece: far enough from a cut to avoid a transition frame."""
+    return round(scene.start + scene.duration / 2, 3)
+
+
+def frame_times(
+    clip: VideoClip,
+    *,
+    threshold: float = DEFAULT_THRESHOLD,
+    min_scene_seconds: float = MIN_SCENE_SECONDS,
+    max_span: float = MAX_SPAN_SECONDS,
+) -> list[float]:
+    """Return one timestamp per sampled piece, in playback order."""
+    times: list[float] = []
+    for scene in detect_scenes(clip, threshold=threshold, min_scene_seconds=min_scene_seconds):
+        for piece in split_scene(scene, max_span):
+            times.append(sampling_points(piece))
+    return times
+
+
+def frame_id_for(clip: VideoClip, seconds: float) -> str:
+    """Return a stable ID built from the clip name and the millisecond of the frame."""
+    return f"{clip.video_id}@{int(round(seconds * 1000)):07d}ms"
+
+
+def save_frame(
+    clip: VideoClip,
+    seconds: float,
+    out_path: Path,
+    *,
+    max_width: int = THUMB_MAX_WIDTH,
+) -> float:
+    """Decode the frame at ``seconds``, write it as JPEG and return the time it really was.
+
+    Seeking lands on a keyframe, so the decoder walks forward until it reaches the
+    requested moment; the timestamp returned is the frame's own, not the request.
+    """
+    import av
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with av.open(str(clip.path)) as container:
+        stream = container.streams.video[0]
+        # With a stream passed in, PyAV reads the offset in that stream's time base,
+        # not in AV_TIME_BASE; using microseconds here jumps to the wrong position.
+        offset = int(seconds / float(stream.time_base))
+        container.seek(offset, stream=stream, backward=True)
+        chosen = None
+        for frame in container.decode(stream):
+            if frame.time is None:
+                continue
+            if frame.time + 1e-6 >= seconds:
+                chosen = frame
+                break
+        if chosen is None:
+            raise ValueError(f"{clip.video_id}: 在 {seconds:.2f}s 找不到可解碼的畫格")
+        image = chosen.to_image()
+        actual = float(chosen.time)
+    if image.width > max_width:
+        height = round(image.height * max_width / image.width)
+        image = image.resize((max_width, height))
+    image.save(out_path, "JPEG", quality=JPEG_QUALITY)
+    return actual
+
+
+def extract_frames(
+    clips: Sequence[VideoClip],
+    thumb_dir: Path = FRAME_DIR,
+    **kwargs: float,
+) -> list[VideoFrame]:
+    """Sample every clip and write one thumbnail per selected frame."""
+    frames: list[VideoFrame] = []
+    for clip in clips:
+        for seconds in frame_times(clip, **kwargs):
+            path = thumb_dir / f"{clip.video_id}-{int(round(seconds * 1000)):07d}.jpg"
+            actual = save_frame(clip, seconds, path)
+            frames.append(
+                VideoFrame(
+                    frame_id=frame_id_for(clip, actual),
+                    video_id=clip.video_id,
+                    video_path=clip.path,
+                    seconds=actual,
+                    thumbnail=path,
+                )
+            )
+    return frames
+
+
+def build_frame_index(
+    frames: Sequence[VideoFrame],
+    encoder: object | None = None,
+    batch_size: int = 32,
+) -> np.ndarray:
+    """Encode the frame thumbnails with the photo pipeline and return normalised rows."""
+    from .embed import encode_images, load_encoder
+    from .search import normalize
+
+    if not frames:
+        return np.zeros((0, 0), dtype=np.float32)
+    encoder = load_encoder() if encoder is None else encoder
+    matrix = encode_images(encoder, [frame.thumbnail for frame in frames], batch_size)
+    return normalize(matrix)
+
+
+def _entry(path: Path) -> str:
+    """Store a path relative to the repo when possible, absolute otherwise."""
+    try:
+        return path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.resolve().as_posix()
+
+
+def _resolve(entry: str) -> Path:
+    """Resolve a manifest entry written by :func:`_entry`."""
+    path = Path(entry)
+    return path if path.is_absolute() else (ROOT / path).resolve()
+
+
+def save_frame_manifest(frames: Sequence[VideoFrame], out_dir: Path = FRAME_DIR) -> Path:
+    """Write the frame metadata (source clip, timestamp, thumbnail) as JSON."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = [
+        {
+            "frame_id": frame.frame_id,
+            "video_id": frame.video_id,
+            "video_path": _entry(frame.video_path),
+            "seconds": round(frame.seconds, 3),
+            "thumbnail": _entry(frame.thumbnail),
+        }
+        for frame in frames
+    ]
+    path = out_dir / FRAME_MANIFEST_FILE
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def load_frame_manifest(out_dir: Path = FRAME_DIR) -> list[VideoFrame]:
+    """Read the metadata written by :func:`save_frame_manifest`."""
+    entries = json.loads((out_dir / FRAME_MANIFEST_FILE).read_text(encoding="utf-8"))
+    frames = [
+        VideoFrame(
+            frame_id=entry["frame_id"],
+            video_id=entry["video_id"],
+            video_path=_resolve(entry["video_path"]),
+            seconds=float(entry["seconds"]),
+            thumbnail=_resolve(entry["thumbnail"]),
+        )
+        for entry in entries
+    ]
+    return frames
+
+
+def save_frame_vectors(matrix: np.ndarray, out_dir: Path = VECTOR_DIR) -> Path:
+    """Write the frame embedding matrix next to the index artifacts."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / FRAME_EMBEDDING_FILE
+    np.save(path, np.asarray(matrix, dtype=np.float32))
+    return path
+
+
+def load_frame_vectors(out_dir: Path = VECTOR_DIR) -> np.ndarray:
+    """Read the frame embedding matrix; raise when it is absent or the wrong shape."""
+    return np.load(out_dir / FRAME_EMBEDDING_FILE)
+
+
+def frame_vectors(
+    frames: Sequence[VideoFrame],
+    encoder: object | None = None,
+    vector_dir: Path | None = None,
+) -> np.ndarray:
+    """Return cached frame vectors, rebuilding and saving them when the cache is unusable.
+
+    Rebuilding is cheap (31 thumbnails) and keeps the notebook working on a fresh
+    clone, where the artifacts folder is empty but the thumbnails are committed.
+    """
+    vector_dir = VECTOR_DIR if vector_dir is None else vector_dir
+    try:
+        matrix = load_frame_vectors(vector_dir)
+    except (FileNotFoundError, OSError, ValueError):
+        matrix = np.zeros((0, 0), dtype=np.float32)
+    if matrix.ndim == 2 and matrix.shape[0] == len(frames) and len(frames):
+        return matrix
+    matrix = build_frame_index(frames, encoder)
+    save_frame_vectors(matrix, vector_dir)
+    return matrix

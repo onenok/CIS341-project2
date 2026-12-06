@@ -21,6 +21,10 @@ dependencies = [
     # unconstrained install of av 13+ makes every transcription raise TypeError.
     "faster-whisper>=1.2,<1.3",
     "av>=12,<13",
+    # Extra 8: scene detection for the representative frames. PySceneDetect decodes
+    # through OpenCV (VideoStreamCv2), so the ffmpeg CLI is not required; only
+    # `split-video` would need it, and the frame extraction does not use it.
+    "scenedetect>=0.7",
 ]
 
 [tool.hatch.build.targets.wheel]

@@ -7,6 +7,10 @@ The search function is injected instead of imported: the notebook owns ``search`
 and injecting it keeps this module free of import cycles and easy to test with a
 stub. The album list and duplicate groups are injected for the same reason: the
 notebook owns the 300-photo index, this module only renders what it is handed.
+
+A mixed search function may be injected too. When it is, the Text Search tab ranks
+photos and video frames in one list, keeps the frame's timestamp in the caption and
+plays the source clip under the enlarged view.
 """
 
 from __future__ import annotations
@@ -19,13 +23,18 @@ import gradio as gr
 from . import labels, voice
 from .albums import Album, find_album, rename_album
 from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
+from .search import Hit
 
 #: ``(query, k) -> [(path, score), ...]``, best match first.
 SearchFn = Callable[[str, int], Sequence[tuple[Path, float]]]
+#: ``(query, k) -> [Hit, ...]``, photos and video frames in one ranked list.
+MixedSearchFn = Callable[[str, int], Sequence[Hit]]
 #: ``photo_id -> (rating text, tag summary)``; ``None`` means the photo was never rated.
 LabelLookup = Callable[[str], "tuple[str, str] | None"]
 
 EMPTY_QUERY_MESSAGE = "請輸入描述再按 Search；空白查詢會清除結果。"
+MIXED_HINT = "點選任一縮圖，這裡會顯示放大圖或匹配幀；影片結果會在下方載入來源片段。"
+VIDEO_MISSING_MESSAGE = "本機沒有這個影片檔；`data/videos/sources.csv` 有原始網址。"
 NO_ALBUMS_MESSAGE = "索引為空，尚未分群；請先執行建立索引的儲存格。"
 NO_DUPLICATES_MESSAGE = (
     "在目前閾值下沒有偵測到近乎相同的相片。"
@@ -103,6 +112,73 @@ def preview_of(
     else:
         path, caption = item, ""
     return str(path), str(caption) or PREVIEW_HINT
+
+
+def format_mixed(
+    hits: Sequence[Hit],
+    *,
+    lookup: LabelLookup = describe_labels,
+) -> tuple[list[tuple[str, str]], str]:
+    """Turn ranked :class:`gallery.search.Hit` objects into gallery items plus a status line.
+
+    Photo captions keep the ID, score, rating and tags of :func:`format_results`. A
+    frame caption carries the clip name, the matched frame's timestamp and the score,
+    so the viewer knows where in the clip to look without opening anything.
+    """
+    items: list[tuple[str, str]] = []
+    photos = frames = 0
+    for hit in hits:
+        if hit.kind == "photo" and hit.photo is not None:
+            photos += 1
+            found = lookup(hit.photo.photo_id)
+            rating, tag_summary = found if found else (UNRATED_LABEL, NOT_LABELLED_LABEL)
+            caption = f"{hit.photo.photo_id} — similarity: {hit.score:.4f}｜{rating}｜{tag_summary}"
+            items.append((str(hit.photo.path), caption))
+        elif hit.frame is not None:
+            frames += 1
+            caption = (
+                f"{hit.frame.video_id} @ {hit.frame.timestamp} — similarity: {hit.score:.4f}"
+                f"｜frame {hit.frame.frame_id}"
+            )
+            items.append((str(hit.frame.thumbnail), caption))
+    if not items:
+        return [], EMPTY_QUERY_MESSAGE
+    status = f"Showing {len(items)} result(s): {photos} photo(s), {frames} video frame(s)."
+    return items, status
+
+
+def preview_of_hit(
+    hits: Sequence[Hit] | None, index: int | None
+) -> tuple[str | None, str, str | None]:
+    """Return ``(image_path, caption, video_path)`` for a clicked mixed result.
+
+    A photo result opens the photo and clears the player. A frame result shows the
+    matched frame beside the clip name and timestamp, and loads the source clip so it
+    can be played; when the clip is not on this machine the caption says so instead of
+    handing Gradio a path that does not exist.
+    """
+    hits = list(hits or [])
+    if not isinstance(index, int) or not 0 <= index < len(hits):
+        return None, MIXED_HINT, None
+    hit = hits[index]
+    if hit.kind == "photo" and hit.photo is not None:
+        found = describe_labels(hit.photo.photo_id)
+        suffix = f"｜{found[0]}｜{found[1]}" if found else ""
+        caption = f"{hit.photo.photo_id} — similarity: {hit.score:.4f}{suffix}"
+        return str(hit.photo.path), caption, None
+    frame = hit.frame
+    if frame is None:
+        return None, MIXED_HINT, None
+    clip = Path(frame.video_path)
+    caption = (
+        f"匹配幀：`{frame.frame_id}`\n\n"
+        f"- 來源片段：**{frame.video_id}.mp4**\n"
+        f"- 時間：**{frame.timestamp}**\n"
+        f"- similarity：{hit.score:.4f}"
+    )
+    if not clip.exists():
+        return str(frame.thumbnail), f"{caption}\n\n{VIDEO_MISSING_MESSAGE}", None
+    return str(frame.thumbnail), caption, str(clip)
 
 
 def format_album_covers(albums: Sequence[Album]) -> list[tuple[str, str]]:
@@ -216,6 +292,7 @@ def build_interface(
     duplicates: Sequence[DuplicateGroup] = (),
     threshold: float = DEFAULT_THRESHOLD,
     voice_search: bool = False,
+    mixed_search: MixedSearchFn | None = None,
 ) -> gr.Blocks:
     """Build the tabbed interface, adding the extras that were supplied.
 
@@ -231,11 +308,24 @@ def build_interface(
     ``voice_search`` adds a Voice Search tab that records a query, transcribes it
     with Whisper and runs the same text search, showing the transcript so a
     misheard word can be corrected and searched again.
+
+    ``mixed_search`` switches the Text Search tab to the single ranking of photos and
+    video frames, and adds a player under the enlarged view so a frame result can be
+    checked against its clip at the displayed timestamp.
     """
     def run(query: str) -> tuple[list[tuple[str, str]], str]:
         if not query or not query.strip():
             return [], EMPTY_QUERY_MESSAGE
         return format_results(search(query, k))
+
+    def run_mixed(
+        query: str,
+    ) -> tuple[list[tuple[str, str]], list[Hit], str]:
+        if not query or not query.strip():
+            return [], [], EMPTY_QUERY_MESSAGE
+        hits = list(mixed_search(query, k))
+        items, status = format_mixed(hits)
+        return items, hits, status
 
     def run_voice(
         audio_path: str | None,
@@ -291,14 +381,44 @@ def build_interface(
                     with gr.Column(scale=1):
                         preview_text = gr.Markdown(PREVIEW_HINT)
 
+                # Video results need somewhere to play: the matched frame above says
+                # which moment, this player lets the viewer confirm it.
+                player = None
+                if mixed_search is not None:
+                    player = gr.Video(
+                        label="來源影片（選取影片結果後載入）",
+                        height=260,
+                        interactive=False,
+                    )
+
             def show_preview(
                 items: list[tuple[str, str]], evt: gr.SelectData
             ) -> tuple[str | None, str]:
                 return preview_of(items, evt.index)
 
-            for trigger in (search_button.click, query_box.submit):
-                trigger(fn=run, inputs=query_box, outputs=[gallery, status])
-            gallery.select(show_preview, gallery, [preview_image, preview_text])
+            if mixed_search is None:
+                for trigger in (search_button.click, query_box.submit):
+                    trigger(fn=run, inputs=query_box, outputs=[gallery, status])
+                gallery.select(show_preview, gallery, [preview_image, preview_text])
+            else:
+                hits_state = gr.State([])
+
+                def show_mixed(
+                    hits: list[Hit], evt: gr.SelectData
+                ) -> tuple[str | None, str, str | None]:
+                    return preview_of_hit(hits, evt.index)
+
+                for trigger in (search_button.click, query_box.submit):
+                    trigger(
+                        fn=run_mixed,
+                        inputs=query_box,
+                        outputs=[gallery, hits_state, status],
+                    )
+                gallery.select(
+                    show_mixed,
+                    hits_state,
+                    [preview_image, preview_text, player],
+                )
 
         if voice_search:
             with gr.Tab("Voice Search"):

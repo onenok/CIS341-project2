@@ -8,6 +8,7 @@ not, which is exactly what a fresh Colab session needs.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -41,6 +42,77 @@ def rank(
     k = min(k, len(photos))
     order = np.argsort(-scores, kind="stable")[:k]
     return [(photos[int(i)].path, float(scores[int(i)])) for i in order]
+
+
+@dataclass(frozen=True)
+class Hit:
+    """One row of the mixed ranking: a photo or a video frame, plus its cosine score."""
+
+    kind: str
+    score: float
+    photo: Photo | None = None
+    frame: object | None = None
+
+    @property
+    def label(self) -> str:
+        """Return the photo ID or the frame ID, whichever this hit carries."""
+        if self.photo is not None:
+            return self.photo.photo_id
+        return getattr(self.frame, "frame_id", "")
+
+    @property
+    def thumbnail(self) -> Path:
+        """Return the image to show in the result grid."""
+        if self.photo is not None:
+            return self.photo.path
+        return Path(getattr(self.frame, "thumbnail"))
+
+
+def rank_mixed(
+    query_vector: np.ndarray,
+    photos: list[Photo],
+    photo_matrix: np.ndarray,
+    frames: list,
+    frame_matrix: np.ndarray,
+    k: int = 5,
+    *,
+    one_frame_per_clip: bool = True,
+) -> list[Hit]:
+    """Score photos and video frames with one query and return a single ranked list.
+
+    Both matrices must already be L2-normalised and built with the same encoder, so
+    the two dot products are on the same scale and can be compared directly. A
+    clip that contributes several similar frames keeps only its best frame: the
+    result list should show different moments, not eight rows of the same shot.
+    """
+    hits: list[Hit] = []
+    if photos and len(photo_matrix):
+        scores = np.asarray(photo_matrix, dtype=np.float32) @ normalize(query_vector)[0]
+        hits.extend(
+            Hit("photo", float(score), photo=photo)
+            for photo, score in zip(photos, scores, strict=True)
+        )
+    if frames and len(frame_matrix):
+        scores = np.asarray(frame_matrix, dtype=np.float32) @ normalize(query_vector)[0]
+        hits.extend(
+            Hit("frame", float(score), frame=frame)
+            for frame, score in zip(frames, scores, strict=True)
+        )
+    if not hits or k <= 0:
+        return []
+    hits.sort(key=lambda hit: -hit.score)
+    if one_frame_per_clip:
+        seen: set[str] = set()
+        kept: list[Hit] = []
+        for hit in hits:
+            if hit.kind == "frame":
+                video_id = str(getattr(hit.frame, "video_id", ""))
+                if video_id in seen:
+                    continue
+                seen.add(video_id)
+            kept.append(hit)
+        hits = kept
+    return hits[:k]
 
 
 class SearchEngine:
