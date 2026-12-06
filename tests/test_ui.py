@@ -18,15 +18,18 @@ from gallery.ui import (
     NO_TAGS_LABEL,
     NOT_LABELLED_LABEL,
     PICK_ALBUM_MESSAGE,
+    PREVIEW_HINT,
     UNRATED_LABEL,
     album_choices,
     album_summary,
+    build_interface,
     describe_labels,
     duplicate_report,
     format_album_covers,
     format_album_members,
     format_duplicate_pairs,
     format_results,
+    preview_of,
     rename_and_rerender,
 )
 
@@ -194,6 +197,44 @@ class DuplicatesTabTests(unittest.TestCase):
         """Zero groups is a result worth explaining, not an empty table."""
         report = duplicate_report([], 0.95)
         self.assertIn(NO_DUPLICATES_MESSAGE, report)
+
+
+class PreviewTests(unittest.TestCase):
+    """Step 4 asks for a larger view; both extras ask for the saved answer in previews."""
+
+    items = [
+        ("a/one.jpeg", "one — similarity: 0.9000｜3：清晰｜plants"),
+        ("a/two.jpeg", "two｜Unrated｜未標註"),
+    ]
+
+    def test_clicking_a_thumbnail_returns_its_path_and_caption(self) -> None:
+        """The enlarged view shows the same caption as the thumbnail, so tags survive."""
+        path, caption = preview_of(self.items, 0)
+        self.assertEqual(path, "a/one.jpeg")
+        self.assertIn("plants", caption)
+
+    def test_gradio_may_hand_items_back_as_lists(self) -> None:
+        """Gallery values round-trip through JSON, so tuples arrive as lists."""
+        path, caption = preview_of([list(self.items[1])], 0)
+        self.assertEqual(path, "a/two.jpeg")
+        self.assertIn("Unrated", caption)
+
+    def test_clearing_the_selection_shows_the_hint_instead_of_raising(self) -> None:
+        """Gradio sends None when the selection is cleared; the handler must survive it."""
+        for value in (None, 7, -1):
+            self.assertEqual(preview_of(self.items, value), (None, PREVIEW_HINT))
+
+
+class BuildInterfaceTests(unittest.TestCase):
+    """The wired interface must expose the enlarged view, not only the thumbnail wall."""
+
+    def test_text_search_tab_registers_the_preview_panel(self) -> None:
+        """A gr.Image labelled 放大檢視 plus a select handler is what earns the marks."""
+        demo = build_interface(lambda query, k: [(Path("a/one.jpeg"), 0.9)], k=3)
+        labels = [getattr(block, "label", None) for block in demo.blocks.values()]
+        self.assertIn("放大檢視", labels)
+        handlers = [getattr(dependency.fn, "__name__", "") for dependency in demo.fns.values()]
+        self.assertIn("show_preview", handlers)
 
 
 if __name__ == "__main__":

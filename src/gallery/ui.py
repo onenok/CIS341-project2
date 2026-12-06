@@ -39,6 +39,8 @@ UNRATED_LABEL = "Unrated"
 NO_TAGS_LABEL = "無標籤"
 #: Shown when the photo was never sent to the Decider at all.
 NOT_LABELLED_LABEL = "未標註"
+#: Shown in the enlarged view before any thumbnail is clicked.
+PREVIEW_HINT = "點選任一縮圖，這裡會顯示放大圖與該張的評級、標籤。"
 
 
 def describe_labels(photo_id: str) -> tuple[str, str] | None:
@@ -80,6 +82,27 @@ def format_results(
         items.append((str(path), caption))
     status = f"Showing {len(items)} result(s)." if items else EMPTY_QUERY_MESSAGE
     return items, status
+
+
+def preview_of(
+    items: Sequence[tuple[str, str]] | None, index: int | None
+) -> tuple[str | None, str]:
+    """Return ``(image_path, caption)`` for one clicked gallery item.
+
+    Gradio hands the whole gallery value back together with a ``SelectData`` index, so
+    the lookup happens here and stays testable without a browser. An out-of-range index
+    (Gradio sends ``None`` when the selection is cleared) returns no image and the hint,
+    instead of raising inside the event handler.
+    """
+    items = items or []
+    if not isinstance(index, int) or not 0 <= index < len(items):
+        return None, PREVIEW_HINT
+    item = items[index]
+    if isinstance(item, (list, tuple)) and len(item) == 2:
+        path, caption = item
+    else:
+        path, caption = item, ""
+    return str(path), str(caption) or PREVIEW_HINT
 
 
 def format_album_covers(albums: Sequence[Album]) -> list[tuple[str, str]]:
@@ -250,11 +273,32 @@ def build_interface(
                 search_button = gr.Button("Search", variant="primary")
 
             with gr.Column():
-                gallery = gr.Gallery(height=600, columns=k)
+                gallery = gr.Gallery(height=320, columns=k)
                 status = gr.Markdown()
+
+                # Step 4 asks for a larger view; both extras ask for the saved rating
+                # and tags to be visible in previews, so the enlarged copy carries the
+                # same caption the thumbnail does. Kept below the gallery rather than
+                # beside it so the thumbnail wall keeps the full width.
+                with gr.Row():
+                    preview_image = gr.Image(
+                        label="放大檢視",
+                        type="filepath",
+                        height=380,
+                        interactive=False,
+                        scale=2,
+                    )
+                    with gr.Column(scale=1):
+                        preview_text = gr.Markdown(PREVIEW_HINT)
+
+            def show_preview(
+                items: list[tuple[str, str]], evt: gr.SelectData
+            ) -> tuple[str | None, str]:
+                return preview_of(items, evt.index)
 
             for trigger in (search_button.click, query_box.submit):
                 trigger(fn=run, inputs=query_box, outputs=[gallery, status])
+            gallery.select(show_preview, gallery, [preview_image, preview_text])
 
         if voice_search:
             with gr.Tab("Voice Search"):

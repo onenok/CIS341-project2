@@ -42,11 +42,11 @@
 | # | 項目 | 分數 | 預估 | 依據 | 阻塞 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | **需要先做檢閱頁**（見下）；文字必須你本人寫 |
-| 2 | **Step 4 的獨立放大預覽面板** | +0.5 | 0.5 h | rubric A-4 | 無 |
+| 2 | ~~Step 4 的獨立放大預覽面板~~ | ~~+0.5~~ | — | rubric A-4 | ✅ **已完成 2026-12-06**（`PREVIEW_HINT`／`preview_of()`／`show_preview`，測試 17 → 21） |
 | 3 | **填貢獻表**（cell 0 三列） | 屬 A.1 揭露風險 | 0.5 h | 規格 §2 | 要先和 Angus／Cardo 對 E-0 |
 | 4 | **A.1 繼續補列** | — | 隨時 | 規格 A.4 | 無 |
 
-小計：**+2.5 分**，約 **1.5 小時**。
+小計：**+2 分**（6.3.7），約 **1 小時**。
 
 > ✅ **2026-12-05 22:40 已完成並移出本表**：
 > - `ui.py` 顯示已存標籤（+1.5，rubric L328）
@@ -168,7 +168,7 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
   - 每張照片顯示**可讀的** ID 與相似度分數
   - 使用者可選縮圖看**放大檢視與說明文字**
   - 空查詢清空結果並提示使用者輸入描述
-    - 現況 ⚠️ — 文字框／按鈕／Gallery／caption 含 ID+分數／空查詢清空皆具備（`ui.py:35 format_results()`、`ui.py:183`）；但**沒有 `.select()` 事件與獨立的放大預覽面板**，目前只能靠 `gr.Gallery` 內建 lightbox
+    - 現況 ✅ — 文字框／按鈕／Gallery／caption 含 ID+分數／空查詢清空皆具備；**放大檢視已補**（2026-12-06）：`gallery.select()` 觸發 `show_preview()`，把該張的路徑與同一段 caption 送進縮圖牆下方的「放大檢視」面板（`gr.Image` + `gr.Markdown`），證據截圖 `assets/screenshots/preview_panel.png` 已嵌入 cell 16
 - 四張截圖（2 分）
   - 四組請求的可讀截圖，其中一張主題不存在（2 分）
     - 現況 ✅ — cell 16 以 attachments 內嵌 4 張（q1/q3/q5/q8），但 `assets/screenshots/` 內**沒有**這些圖（只有 albums.png / duplicates.png）
@@ -622,7 +622,7 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 | Baseline Step 1 | 2.5  | 2.5         | —                         |
 | Baseline Step 2 | 7.5  | 7.5         | —                         |
 | Baseline Step 3 | 10   | **10.0**    | —（3.2 示範格已補）        |
-| Baseline Step 4 | 5    | 4.5         | 無獨立放大預覽面板（0.5）  |
+| Baseline Step 4 | 5    | **5.0**     | —（放大預覽面板 2026-12-06 補上） |
 | Baseline Step 5 | 5    | 5.0         | —                         |
 | Extra 1         | 2.5  | 2.5         | —（連結已驗證可公開存取） |
 | Extra 2         | 5    | **5.0**     | —（標籤顯示 + 多／無標籤展示已補） |
@@ -666,7 +666,7 @@ extras 上限 50，現有 21.0 → **還差 29.0 分**。已承諾但未動的�
 2. **A.2 開頭那句**：「Use Gradio tabs as shown in Section 5, **with mixed photo and video results in Text Search**」— 若被解讀為「所有 extras 的前置條件」，不做 Extra 8 會影響全部 extras（50 分）。詳細分析見 F-4
 3. **Extra 4/5/6 的 20 分** — 實作為 0，是全案最大缺口
    - 已確認：`git ls-files` 的 `src/gallery/` 裡沒有任何 listing／upload／search-by-photo 模組
-4. **Step 4 的獨立放大預覽面板（0.5 分）** — `ui.py` 目前只有 `gr.Gallery` 內建 lightbox，缺 `.select()` 事件與獨立面板。這是 baseline 現在唯一的缺口
+4. ~~**Step 4 的獨立放大預覽面板（0.5 分）**~~ — ✅ **已完成 2026-12-06**：`ui.py` 加 `gallery.select()` 與放大面板，`pytest tests/test_ui.py` 21 passed
 5. **貢獻表空白 + A.2 全空** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」。A.1 已 26 列，但 **A.2 仍是 8 列全空**，這是目前最尖銳的單點
 6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — `git ls-files artifacts` 只回 `.gitkeep`，證實 `decider_results.json`（300 筆）、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控
    - 已進版控的替代證據只有 `data/annotations/tag_disagreement_notes.csv` 與 `tag_uncertain_notes.csv`
@@ -699,7 +699,7 @@ extras 上限 50，現有 21.0 → **還差 29.0 分**。已承諾但未動的�
 1. **Presentation 個人 12 分** — 不需寫任何新程式，只需要你講得出來。你目前對專案不熟，這是唯一「不熟就整段丟掉」的 12 分。
 2. **Cardo 的 Extra 4 / 5 / 6（20 分）** — 全案最大缺口，且**不是你能獨力決定的**。第一件事是問進度，不是自己開工。
 3. **B-3 的「意外評級討論」（+2 分）** — 你自己看圖寫，估 0.5 小時。需要先有一個能逐張看 300 張的頁面。
-4. **Step 4 的獨立預覽面板（+0.5 分）** — 需加 `.select()` 事件與放大面板。
+4. ~~**Step 4 的獨立預覽面板（+0.5 分）**~~ → ✅ **已完成 2026-12-06**
 5. **🟢 notebook 在全新 Colab 起不來（+4 分備援）** — 已在分支 `colab-bootstrap` 修好並實測通過，只待 merge。但教授已說評分不要求 Colab，優先度下降。
 6. Extra 8（+最多 10）— 估 5–8 小時，素材要自己抓。
 7. ~~Extra 7（+5 分）~~ → ✅ **已完成（2026-12-05）**
@@ -823,7 +823,7 @@ extras 上限 50，現有 21.0 → **還差 29.0 分**。已承諾但未動的�
   - [X] 文字框／Search 按鈕／`gr.Gallery`／呼叫 `search`
   - [X] 依名次更新、caption 顯示 ID 與相似度
   - [X] 空查詢清空並提示
-  - [ ] **補「選縮圖看放大檢視與說明」的獨立預覽事件**（目前只有 Gradio 內建 lightbox，0.5 分）
+  - [X] **補「選縮圖看放大檢視與說明」的獨立預覽事件**（`gallery.select()` → `show_preview()`，2026-12-06）
 - Extra 1
   - [X] 250 張多元相片、`sources.csv`
   - [X] 建立擴充索引 `artifacts/index_300/`
@@ -965,6 +965,9 @@ extras 上限 50，現有 21.0 → **還差 29.0 分**。已承諾但未動的�
 
 | 日期 | 改了什麼 | 依據 |
 | --- | --- | --- |
+| 2026-12-06 | **A-4 由 ⚠️ 改為 ✅**：`ui.py` 新增 `PREVIEW_HINT`／`preview_of()`／`show_preview()`，Text Search 分頁下方加「放大檢視」面板並接上 `gallery.select()`；測試 17 → 21，全套 93 → 97 | `src/gallery/ui.py`、`tests/test_ui.py` |
+| 2026-12-06 | **E-1 baseline 29.5 → 30.0**（Step 4 4.5 → 5.0）；「尚未完成總表」自己的清單由 4 項縮為 3 項 | 上列 |
+| 2026-12-06 | **C-3 揭露現況**：A.1 由 28 列改為 **29 列**（A.1-28 放大預覽面板） | notebook index 51 |
 | 2026-12-05 22:40 | **B-2 整段由 ⚠️ 改為 ✅**：`ui.py` 新增 `describe_labels()`，caption 擴為 `ID — similarity: 分數｜評級｜標籤`，三態（有標籤／`無標籤`／`未標註`）分開；測試 11 → 17 | `src/gallery/ui.py`、`tests/test_ui.py` |
 | 2026-12-05 22:40 | **B-2 的「多標籤／無標籤展示」由 ❌ 改為 ✅**：notebook 新增 6.3.6b（index 39/40），自動挑圖並列 caption | 實跑輸出（`wikimedia-19003350` / `wikimedia-118215566`） |
 | 2026-12-05 22:40 | **A-3 的 4 分防守由 ⚠️ 改為 ✅**：notebook 新增 3.2（index 14/15），以空暫存目錄重建並 5 項斷言 | 實跑輸出（50 張、`(50,512)`、16.8 秒） |
