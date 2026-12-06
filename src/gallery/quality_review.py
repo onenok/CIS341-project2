@@ -320,7 +320,14 @@ def main() -> None:
         # Under data/ so the hand-made verdicts are versioned: artifacts/ is ignored.
         project_root / "data" / "annotations" / "quality_marks.csv"
     )
-    demo.launch(server_name="127.0.0.1", inbrowser=True, share=False, show_api=False)
+    # Pinned so it never lands on 7860, which the tag reviewer already uses.
+    demo.launch(
+        server_name="127.0.0.1",
+        server_port=7875,
+        inbrowser=True,
+        share=False,
+        show_api=False,
+    )
 
 
 if __name__ == "__main__":
