@@ -41,10 +41,17 @@ class Encoder:
 
 
 def pick_device(preferred: str | None = None) -> str:
-    """Return ``cuda`` when a GPU is usable, otherwise ``cpu``."""
+    """Return the requested device when it is usable, otherwise ``cpu``.
+
+    Asking for ``cuda`` on a machine without a GPU used to fail deep inside
+    torch after the weights were half loaded; falling back here keeps
+    ``load_encoder(device=...)`` working on every machine that runs the notebook.
+    """
     import torch
 
     if preferred:
+        if preferred.startswith("cuda") and not torch.cuda.is_available():
+            return "cpu"
         return preferred
     return "cuda" if torch.cuda.is_available() else "cpu"
 
