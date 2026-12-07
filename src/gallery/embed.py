@@ -71,7 +71,9 @@ def load_encoder(name: str = CLIP_MODEL_NAME, device: str | None = None) -> Enco
     )
     model.eval()
     tokenizer = open_clip.get_tokenizer(model_id)
-    return Encoder(model=model, preprocess=preprocess, tokenizer=tokenizer, device=device, name=name)
+    return Encoder(
+        model=model, preprocess=preprocess, tokenizer=tokenizer, device=device, name=name
+        )
 
 
 def flatten_on_white(image: Image.Image) -> Image.Image:
