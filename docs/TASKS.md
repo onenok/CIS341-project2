@@ -355,8 +355,9 @@ markdown），可當譯文底稿。判定方法：以 cell id 對齊 `ee5583c`�
   - 純影片搜尋：上限 **5 分**
   - 混合照片＋影片、等距抽幀：上限 **6 分**
   - 混合照片＋影片、PySceneDetect：上限 **10 分**
-- 現況 ✅ — `src/gallery/video.py`（抽幀、向量快取）、`search.py` 的 `Hit` 與 `rank_mixed()`、`ui.py` 的播放器、`tests/test_video.py`（24 tests）、notebook 6.8（4 格含驗證）、截圖 `assets/screenshots/video_search.png`
+- 現況 ✅ — `src/gallery/video.py`（抽幀、向量快取、缺片下載）、`search.py` 的 `Hit` 與 `rank_mixed()`、`ui.py` 的播放器、`tests/test_video.py`（31 tests）、notebook 6.8（6 格含 6.8.0 補素材與 6.8.4 驗證）、截圖 `assets/screenshots/video_search.png`
   - 素材：Pexels 8 段免費授權短片（共 75 MB），原始網址記在 `data/videos/sources.csv`；MP4 不進版控
+  - **缺片自動補（2026-12-08 新增 6.8.0）**：`missing_clips()` 比對 `sources.csv` 與磁碟，`download_clips()` 先寫 `.part`、大小與 `MB` 欄差 10% 內才改名；任何一段失敗只印網址與應放檔名，不中斷筆記本。原本隊友 clone 後 6.8.4 會 `FileNotFoundError`，連 6.9～6.11 都不跑
   - 抽幀：PySceneDetect `ContentDetector`（threshold 27、min scene 1 秒）找切點；**超過 8 秒的場景再等分、每段取中點** → 31 幀（city-street 11、forest 9、flower 3、bird／cat／person-walking 各 2、rain／sunset 各 1）
   - 為什麼要等分：這 8 段多為單一長鏡頭，只靠切點總共只取到 4 幀（city-street 86 秒只有 1 個場景），對 86 秒的片段太粗；仍是場景式抽樣（10 分封頂）
   - 向量：與照片同一組 CLIP 影像編碼器與 `preprocess`，矩陣 (31, 512)、每列 L2 = 1.0；縮圖＋`data/video_frames/frames.json` 進版控（1.30 MB），向量放 `artifacts/video_index/embeddings.npy`（不進版控，可由縮圖重建）

@@ -13,10 +13,13 @@ score and a frame score comparable in one ranking.
 
 from __future__ import annotations
 
+import csv
 import json
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
+from urllib.request import urlopen
 
 import numpy as np
 
@@ -31,6 +34,14 @@ VECTOR_DIR = ARTIFACT_DIR / "video_index"
 #: Name of the frame manifest and of the matching embedding matrix.
 FRAME_MANIFEST_FILE = "frames.json"
 FRAME_EMBEDDING_FILE = "embeddings.npy"
+#: The clip list that makes the repository self-contained: file name, public URL and
+#: expected size. The MP4s themselves stay out of the repo, so a fresh clone fetches
+#: only the clips it is missing, and only when it has network access.
+SOURCES_FILE = "sources.csv"
+#: A download is accepted when the bytes on disk are within this fraction of the size
+#: recorded in :data:`SOURCES_FILE`; Pexels re-encodes rarely, so a wider gap means a
+#: truncated transfer rather than a new file.
+SIZE_TOLERANCE = 0.10
 
 #: ContentDetector threshold. PySceneDetect's default; lower values split on motion.
 DEFAULT_THRESHOLD = 27.0
@@ -92,6 +103,70 @@ def scan_videos(folder: Path = VIDEO_DIR) -> list[VideoClip]:
         return []
     clips = [VideoClip(path.stem, path) for path in sorted(folder.glob("*.mp4")) if path.is_file()]
     return sorted(clips, key=lambda clip: clip.video_id)
+
+
+def read_video_sources(folder: Path = VIDEO_DIR) -> list[dict[str, str]]:
+    """Read ``sources.csv``: one row per clip with ``file``, ``url`` and ``MB``.
+
+    Returns an empty list when the sheet is absent, so a partially copied checkout
+    degrades to "no clips known" rather than raising.
+    """
+    path = folder / SOURCES_FILE
+    if not path.is_file():
+        return []
+    with path.open(encoding="utf-8", newline="") as handle:
+        return [
+            {key: (value or "").strip() for key, value in row.items()}
+            for row in csv.DictReader(handle)
+        ]
+
+
+def missing_clips(folder: Path = VIDEO_DIR) -> list[dict[str, str]]:
+    """Return the ``sources.csv`` rows whose ``file`` is not on disk yet."""
+    return [
+        row
+        for row in read_video_sources(folder)
+        if row.get("file") and not (folder / row["file"]).is_file()
+    ]
+
+
+def download_clips(
+    rows: Sequence[dict[str, str]],
+    folder: Path = VIDEO_DIR,
+    *,
+    timeout: float = 60.0,
+    size_tolerance: float = SIZE_TOLERANCE,
+) -> tuple[list[str], list[tuple[dict[str, str], str]]]:
+    """Fetch each row into ``folder``; return ``(downloaded, failed)``.
+
+    A partial transfer is written to ``<file>.part`` and renamed only after the size
+    matches the ``MB`` column, so an interrupted run cannot leave a truncated MP4 that
+    PyAV would then fail to decode. ``failed`` pairs the original row with the reason,
+    which the caller prints together with the URL so the clip can be fetched by hand.
+    """
+    downloaded: list[str] = []
+    failed: list[tuple[dict[str, str], str]] = []
+    folder.mkdir(parents=True, exist_ok=True)
+    for row in rows:
+        name = row["file"]
+        target = folder / name
+        partial = target.with_name(f"{name}.part")
+        try:
+            with urlopen(row["url"], timeout=timeout) as response, partial.open("wb") as sink:
+                shutil.copyfileobj(response, sink)
+            expected = float(row.get("MB") or 0.0) * 1024 * 1024
+            actual = partial.stat().st_size
+            if expected and abs(actual - expected) > expected * size_tolerance:
+                raise ValueError(
+                                f"下載大小不符：預期約 {expected / 1024 / 1024:.2f} MB，"
+                                f"實得 {actual / 1024 / 1024:.2f} MB"
+                )
+            partial.replace(target)
+            downloaded.append(name)
+        except Exception as error:  # noqa: BLE001 - one bad clip must not stop the rest
+            partial.unlink(missing_ok=True)
+            failed.append((row, f"{type(error).__name__}: {error}"))
+    return downloaded, failed
 
 
 def probe(clip: VideoClip) -> tuple[float, float, int, int]:

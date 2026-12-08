@@ -256,7 +256,8 @@ numpy           2.5.5
   - 相片本體：[`extra.rar`](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view)（1.06 GB，解壓後 250 張）
   - 來源清單：`data/extra/sources.csv`（**在版控內**，可直接檢視）
 - 交付檔就是 `submission/CIS341_Group06_Project_Gallery.ipynb`；相片與 `artifacts/` 依上面的 Drive 連結取得，不另外打包 ZIP。
-- 影片素材（Extra 8）放 `data/videos/`，MP4 不進版控；`data/videos/sources.csv` 記錄 8 段的主題、Pexels 檔名、原始網址與檔案大小，在版控內。抽出來的代表幀與 `data/video_frames/frames.json` 進版控（31 張 JPEG＋manifest，1.30 MB），因此**沒有 MP4 的機器也能重建幀向量、跑 6.8**；`artifacts/video_index/embeddings.npy` 刪掉會自動重建。
+- 影片素材（Extra 8）放 `data/videos/`，MP4 不進版控；`data/videos/sources.csv` 記錄 8 段的主題、Pexels 檔名、原始網址與檔案大小，在版控內。抽出來的代表幀與 `data/video_frames/frames.json` 進版控（31 張 JPEG＋manifest，1.30 MB），因此**沒有 MP4 的機器也能重建幀向量、跑 6.8.1～6.8.3**；`artifacts/video_index/embeddings.npy` 刪掉會自動重建。
+- 需要原始片段時（6.8.4 的時間碼驗證、6.11 的播放器）**跑 notebook 的 6.8.0**：它讀 `sources.csv`，只下載本機缺的那幾段到 `data/videos/`，失敗的會印出網址與應放檔名，不會中斷筆記本。
 - Wikimedia 候選工具預設只預覽；正式圖片會平放在 `data/extra/`，可能近似的圖片先放在 `data/extra/review/`，並記錄在 `data/extra/sources.csv`。
 
 ### 人工標記審核

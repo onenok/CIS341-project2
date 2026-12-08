@@ -19,12 +19,15 @@ from gallery.video import (
     VideoClip,
     VideoFrame,
     detect_scenes,
+        download_clips,
     format_timestamp,
     frame_id_for,
     frame_times,
     frame_vectors,
     load_frame_manifest,
     load_frame_vectors,
+        missing_clips,
+        read_video_sources,
     sampling_points,
     save_frame,
     save_frame_manifest,
@@ -265,6 +268,86 @@ class MixedRankingTests(unittest.TestCase):
         self.assertEqual(frame_hit.label, "sea@0001000ms")
         self.assertEqual(photo_hit.label, "red")
         self.assertEqual(frame_hit.thumbnail, Path("f1.jpg"))
+
+
+class ClipSourcesTests(unittest.TestCase):
+    """The clip sheet is what lets a fresh clone refetch the MP4s by itself."""
+
+    def setUp(self):
+        """Point the sheet at a local stand-in clip so no network is touched."""
+        self._dir = tempfile.TemporaryDirectory()
+        self.folder = Path(self._dir.name) / "videos"
+        self.folder.mkdir()
+        self.remote = Path(self._dir.name) / "remote.mp4"
+        self.remote.write_bytes(b"x" * 8192)
+        self.mb = 8192 / 1024 / 1024
+
+    def tearDown(self):
+        """Drop the throwaway folder."""
+        self._dir.cleanup()
+
+    def write_sources(self, *rows: tuple[str, str, str]) -> None:
+        """Write a clip sheet with ``(file, url, MB)`` rows."""
+        lines = ["file,url,MB"] + [f"{name},{url},{mb}" for name, url, mb in rows]
+        (self.folder / "sources.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_absent_sheet_reads_as_empty(self):
+        """A checkout without the sheet reports no clips instead of raising."""
+        self.assertEqual(read_video_sources(self.folder), [])
+        self.assertEqual(missing_clips(self.folder), [])
+
+    def test_rows_are_stripped(self):
+        """The sheet is written by hand, so padding must not leak into file names."""
+        self.write_sources((" a.mp4 ", self.remote.as_uri(), f" {self.mb:.6f} "))
+        self.assertEqual(read_video_sources(self.folder)[0]["file"], "a.mp4")
+
+    def test_only_absent_files_are_missing(self):
+        """A clip already on disk is not fetched again."""
+        (self.folder / "here.mp4").write_bytes(b"y" * 16)
+        self.write_sources(
+            ("here.mp4", self.remote.as_uri(), "0.0000153"),
+            ("gone.mp4", self.remote.as_uri(), f"{self.mb:.6f}"),
+        )
+        self.assertEqual([row["file"] for row in missing_clips(self.folder)], ["gone.mp4"])
+
+    def test_download_writes_the_file_and_clears_the_gap(self):
+        """A successful fetch lands under its final name with no ``.part`` left behind."""
+        self.write_sources(("new.mp4", self.remote.as_uri(), f"{self.mb:.6f}"))
+        done, failed = download_clips(missing_clips(self.folder), self.folder, timeout=5)
+        self.assertEqual(done, ["new.mp4"])
+        self.assertEqual(failed, [])
+        self.assertEqual((self.folder / "new.mp4").stat().st_size, 8192)
+        self.assertEqual(list(self.folder.glob("*.part")), [])
+        self.assertEqual(missing_clips(self.folder), [])
+
+    def test_size_mismatch_is_reported_and_leaves_nothing(self):
+        """A truncated transfer is rejected by the recorded size, not kept."""
+        self.write_sources(("short.mp4", self.remote.as_uri(), "99.0"))
+        done, failed = download_clips(missing_clips(self.folder), self.folder, timeout=5)
+        self.assertEqual(done, [])
+        self.assertEqual([row["file"] for row, _ in failed], ["short.mp4"])
+        self.assertIn("大小不符", failed[0][1])
+        self.assertFalse((self.folder / "short.mp4").exists())
+        self.assertEqual(list(self.folder.glob("*.part")), [])
+
+    def test_one_bad_clip_does_not_stop_the_others(self):
+        """An unreachable URL is reported while the remaining clips still download."""
+        self.write_sources(
+            ("broken.mp4", (Path(self._dir.name) / "nope.mp4").as_uri(), "0.0"),
+            ("good.mp4", self.remote.as_uri(), f"{self.mb:.6f}"),
+        )
+        done, failed = download_clips(missing_clips(self.folder), self.folder, timeout=5)
+        self.assertEqual(done, ["good.mp4"])
+        self.assertEqual([row["file"] for row, _ in failed], ["broken.mp4"])
+
+    def test_repository_sheet_names_the_clips_the_manifest_references(self):
+        """Every clip the committed manifest points at is described in ``sources.csv``."""
+        sources = read_video_sources()
+        self.assertTrue(sources, "repo 內應有 data/videos/sources.csv")
+        described = {row["file"] for row in sources}
+        self.assertEqual(len(described), len(sources), "檔名不可重複")
+        for video_id in {frame.video_id for frame in load_frame_manifest()}:
+            self.assertIn(f"{video_id}.mp4", described)
 
 
 if __name__ == "__main__":
