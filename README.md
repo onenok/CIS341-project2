@@ -1,21 +1,22 @@
 # CIS341 Project 2 — Searchable Photo Gallery
 
-以小組形式建立的 CLIP 相片藝廊：用一段文字描述搜尋 50 張提供的相片，再加上自選的加分功能。
+以小組形式建立的 CLIP 相片藝廊：用一段文字描述搜尋相片，從 Moodle 提供的 50 張起步，
+再加上 250 張自選相片與 8 段短片，全部編碼成同一組向量後用同一個 `search()` 排序。
 
 - 課程規格：[requirements/CIS341-Project2-2627.zh-hant.md](requirements/CIS341-Project2-2627.zh-hant.md)（英文版同目錄）
 - 評分：Baseline 30 + Extras 50 + Presentation 20 = 100
 
 ## 如何執行
 
-全部在本機執行，**不需要 Google Colab**。整份 notebook 只會啟動**一個** Gradio 介面
-（教授明確要求不能提交多於一個使用者介面）：
+全部在本機執行，**不需要 Google Colab**（教授 2026-12-05 回信：文件清楚到能在他電腦跑即可）。
+整份 notebook 只會啟動**一個** Gradio 介面（規格明確要求不能提交多於一個使用者介面）：
 
 | 執行到哪裡 | 啟動的是 | 分頁 |
 | --- | --- | --- |
-| 只跑到 Step 1–5（沒有 `artifacts/index_300`） | Step 4 的 `demo` | Text Search |
-| 跑完 6.x（有 `artifacts/index_300`） | 6.6 的整合 `demo` | Text Search / Albums / Duplicates |
+| 只跑到 Step 1–5（沒有 `artifacts/index_300`） | Step 4 的 `demo`（4.1） | Text Search |
+| 跑完 6.x（有 `artifacts/index_300`） | 6.11.2 的整合 `demo` | 七個（見下表） |
 
-Step 4 那一格會先看 `artifacts/index_300` 在不在：在就**不啟動**，把介面留給 6.6；
+Step 4 那一格會先看 `artifacts/index_300` 在不在：在就**不啟動**，把介面留給 6.11；
 不在才啟動自己的最小版本。兩條路徑互斥，任何時候都只有一個 URL。
 
 ### 1. 安裝（一次性，約 5 分鐘）
@@ -56,9 +57,25 @@ Step 4 會啟動 Gradio 並印出一個本機網址（預設 `http://127.0.0.1:7
 ### 4. 驗證
 
 ```powershell
-python -m pytest -q                            # 應全部通過
+python -m pytest -q                            # 應印 146 passed
 python -m pip check                            # 應無衝突
+python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應印 50
 ```
+
+### 5. 介面的七個分頁
+
+| 分頁 | 功能 | 對應評分 |
+| --- | --- | --- |
+| Text Search | 文字查詢、附分數的縮圖牆、放大檢視；有 6.8 的幀向量時照片與影片幀排在同一份清單 | Baseline Step 3–5 ＋ Extra 8 |
+| Voice Search | 錄音或上傳音檔 → 顯示轉錄文字 → 同一套搜尋 | Extra 7（5） |
+| Albums | 每本相簿一張代表縮圖、可改名且成員不變 | Extra 9（5） |
+| Duplicates | 最相似的一對並排、標相似度與保留建議 | Extra 10（5） |
+| Browse by tag | 依已存標籤與評級篩選，再在交集內以文字查詢排序 | Extra 4（5） |
+| Add Photos | 單張／多張／ZIP 上傳，只編碼新圖並附加到索引 | Extra 5（10） |
+| Search by Photo | 拿一張圖當查詢，找索引中最像的相片 | Extra 6（5） |
+
+七個分頁共用同一份 `SearchEngine`，`build_interface(..., extra_tabs=[...])` 由 notebook 傳入
+最後三個分頁的 builder（`# 6.11.1`），`src/gallery/ui.py` 只負責把它們掛進同一個 `gr.Blocks()`。
 
 ## 目錄結構
 
@@ -66,26 +83,40 @@ python -m pip check                            # 應無衝突
 project2/
 ├── notebooks/gallery_dev.ipynb            開發用 notebook（輸出清空）
 ├── submission/                            繳交用 notebook（保留輸出，由開發檔重新產生）
-├── dist/                                   產生的 ZIP 交付包（目前未使用，不進版控）
 ├── src/gallery/                           可重用的 Python 模組
-│   ├── config.py                          路徑與常數
-│   ├── index.py                           相片掃描 / ID / 索引存取
-│   ├── search.py                          餘弦相似度排序（CLIP 編碼待補）
-│   ├── ui.py                              Gradio 介面（待補）
-│   ├── manual_label_review.py             本機 Gradio 人工標記審核工具
-│   ├── disagreement_review.py            本機 Gradio 6.3.4 分歧說明工具
-│   ├── quality_review.py                 本機 Gradio 逐張品質評級審核工具
-│   └── video.py                          PySceneDetect 抽幀與幀向量（Extra 8）
+│   ├── config.py                          路徑與常數（含 UPLOAD_DIR）
+│   ├── index.py                           相片掃描 / 穩定 ID / 索引存取
+│   ├── embed.py                           CLIP 影像與文字編碼、L2 正規化
+│   ├── search.py                          餘弦相似度排序、`rank()` / `rank_mixed()`
+│   ├── labels.py                          已存標籤與評級的唯讀 API
+│   ├── Decider（6.3）
+│   │   ├── decider.py                     Perplexity Decider V1.2 呼叫、快取、機率轉標籤
+│   │   ├── manual_label_review.py         本機 Gradio 人工標記審核工具
+│   │   ├── disagreement_review.py         本機 Gradio 6.3.4 分歧說明工具
+│   │   └── quality_review.py              本機 Gradio 逐張品質評級審核工具
+│   ├── 介面（6.4–6.11）
+│   │   ├── ui.py                          `build_interface()`、七個分頁、`serve_paths()`
+│   │   ├── albums.py                      球面 k-means + silhouette（Extra 9）
+│   │   ├── duplicates.py                  近似配對與保留建議（Extra 10）
+│   │   ├── voice.py                       faster-whisper 轉錄（Extra 7）
+│   │   └── video.py                       PySceneDetect 抽幀與幀向量（Extra 8）
 ├── tools/                                 一次性腳本（解壓、同步、Wikimedia 收集）
-├── docs/                                  PLAN.md、分工表
+├── docs/                                  TASKS.md、限制與觀察、實作計劃
 ├── data/
 │   ├── sample.zip                         Moodle 提供的 50 張相片
 │   ├── photos/                            解壓後的相片（不進版控，可重建）
-│   └── extra/                             自選新增相片（不進版控，走 Drive 分享）
+│   ├── extra/                             自選新增相片（不進版控，走 Drive 分享）
+│   ├── videos/                            8 段 Pexels 短片（MP4 不進版控）
+│   ├── video_frames/                      31 張代表幀＋frames.json（進版控，1.30 MB）
+│   ├── voice/                             4 段語音對照錄音（進版控）
+│   ├── annotations/                       人工標記與品質判斷 CSV（進版控）
+│   └── uploads/                           Add Photos 的上傳落地處（不進版控）
 ├── artifacts/                             嵌入矩陣、Decider 答案（不進版控）
 ├── assets/screenshots/                    notebook 與簡報用的截圖
 └── requirements/                          課程規格（md / pdf / 示意圖）
 ```
+
+> 上面把 `src/gallery/` 分成三組只是為了閱讀；實際上是同一個扁平目錄。
 
 ### 關於 `.gitkeep`
 
@@ -127,7 +158,9 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"
 改了 `pyproject.toml` 的依賴後重跑一次 `pip install -e .` 即可。
 
 Colab 只是備援：notebook 的第 0.0 格會在偵測到 Colab 時自動 clone repo、安裝套件並解壓相片，
-本機執行時該格自動跳過。
+本機執行時該格自動跳過。**但本專案不依賴 Colab**：`pyproject.toml` 的 `requires-python`
+是 `>=3.12,<3.13`，Colab 的 Python 版本更新，`pip install -e .` 會被拒；評分只要求
+「文件清楚到能在講師自己的電腦跑」，所以三人都以本機 `.venv` 為準。
 
 ### 三台電腦配置不同時怎麼辦
 
@@ -277,8 +310,8 @@ python tools/fetch_wikimedia.py --count 250 --exclude-file .\artifacts\wikimedia
 
 ## 協作規則
 
-1. **main 只由組長（OneNok_HK）推送。** 組員不要直接 push main。
-2. 組員一律從最新 main 開分支，命名 `<名字>/<模組>`，例如 `shing/search`、`ken/tagging`：
+1. **`main` 只由 repo 擁有者（OneNok_HK）推送。** 組員不要直接 push `main`。
+2. 組員一律從最新 `main` 開分支，命名 `<名字>/<模組>`，例如 `shing/search`、`cardo/format`：
 
    ```powershell
    git fetch origin
@@ -286,28 +319,56 @@ python tools/fetch_wikimedia.py --count 250 --exclude-file .\artifacts\wikimedia
    git push -u origin shing/search
    ```
 
-3. 完成一個可命名的範圍就開 PR 回 main，並在 PR 描述貼上「改了什麼 / 怎麼驗」。
-4. 不要用 fork。請組長把你們加為 collaborator 後直接在此 repo 開分支。
+3. 完成一個可命名的範圍就開 PR 回 `main`，並在 PR 描述貼上「改了什麼 / 怎麼驗」。
+4. 不要用 fork。請 repo 擁有者把你們加為 collaborator 後直接在此 repo 開分支。
 5. **`.ipynb` 衝突幾乎無法手解**（base64 輸出、`execution_count`、cell id 都會對不上），所以：
    - 一次只有一個人在改同一份 notebook；
    - 大改動前先 `git pull --rebase`；
+   - 開 PR 前先 `git fetch origin && git rebase origin/main`，確認沒有落後；
    - 若真的衝突，以「重建該 cell」為準，不要硬解 JSON。
-6. 不要 commit 進 `data/photos/`、`data/extra/`、`artifacts/`（已在 `.gitignore`）。
-7. **用 AI agent 協助時，請先讓它讀 [AGENTS.md](AGENTS.md)。** 裡面寫了 torch 版本、
+6. `submission/CIS341_Group06_Project_Gallery.ipynb` **不要手改**：改
+   `notebooks/gallery_dev.ipynb`，再跑 `python tools/sync_submission.py` 重新產生。
+7. 不要 commit 進 `data/photos/`、`data/extra/`、`data/uploads/`、`artifacts/`（已在 `.gitignore`）。
+   也不要 commit `data/sample/sample/` —— 那是 `data/sample.zip` 的解壓結果，與 `data/photos/` 重複。
+8. **用 AI agent 協助時，請先讓它讀 [AGENTS.md](AGENTS.md)。** 裡面寫了 torch 版本、
    notebook 雙檔、AI 揭露等必守規則。`.github/copilot-instructions.md` 是給 VS Code
    內建 Copilot 的自動入口，內容指向同一份。
 
 ## 目前進度
 
-- [ ] Baseline Step 1 環境與藝廊
-- [ ] Baseline Step 2 預先計算嵌入
-- [ ] Baseline Step 3 `search()`
-- [ ] Baseline Step 4 Gradio 介面
-- [ ] Baseline Step 5 搜尋測試表
-- [ ] Extras（見 [docs/PLAN.md](docs/PLAN.md)）
-- [ ] 簡報
+| 區塊 | 狀態 | 證據 |
+| --- | --- | --- |
+| Baseline Step 1 環境與藝廊 | ✅ | notebook 第 1 節 |
+| Baseline Step 2 預先計算嵌入 | ✅ | notebook 第 2 節 |
+| Baseline Step 3 `search()` | ✅ | notebook 第 3 節，含 3.2 全新工作階段示範 |
+| Baseline Step 4 Gradio 介面 | ✅ | notebook 4.1，含放大檢視面板 |
+| Baseline Step 5 搜尋測試表 | ✅ | notebook 第 5 節，8 組查詢＋4 張截圖 |
+| Extra 1 額外資料（2.5） | ✅ | `data/extra/` 250 張＋`sources.csv` |
+| Extra 2 Tagging（5） | ✅ | notebook 6.3，550/550 人工標註 |
+| Extra 3 Quality rating（5） | ✅ | notebook 6.3.5／6.3.7 |
+| Extra 4 Listings（5） | ✅ | 6.11「Browse by tag」分頁 |
+| Extra 5 Uploading photos（10） | ✅ | 6.11「Add Photos」分頁（單張／多張／ZIP） |
+| Extra 6 Search by photo（5） | ✅ | 6.11「Search by Photo」分頁 |
+| Extra 7 Voice search（5） | ✅ | 6.11「Voice Search」分頁 |
+| Extra 8 Video search（10） | ✅ | notebook 6.8，31 幀＋混合排序 |
+| Extra 9 Smart albums（5） | ✅ | 6.11「Albums」分頁 |
+| Extra 10 Finding duplicates（5） | ✅ | 6.11「Duplicates」分頁 |
+| 交付檔與 AI 揭露 | ⏳ | A.1 37 列、A.2 10 列已填；A.3 8 列待 Cardo 補齊。繳交前要 restart kernel → Run All → `sync_submission.py` |
+| 簡報（12/14，20 分） | ❌ 未開始 | — |
+
+Extras 名目 57.5 分，本區塊**上限 50 分**，因此已封頂。逐項的實測依據見
+[docs/TASKS.md](docs/TASKS.md)。最終分數由講師依 rubric 判定，上表是自評。
 
 ## AI 使用揭露
 
-規格要求每個 baseline 步驟與每個加分項旁都要寫揭露，缺漏最多扣 25 分。填寫位置：`notebooks/gallery_dev.ipynb` 最後的 AI Disclosure 區塊，格式為
-`工作部分 / 我給 AI 的輸入 / AI 的輸出 / 我驗證了什麼 / 我的最終決定`。
+規格要求每個 baseline 步驟與每個加分項旁都要寫揭露，缺漏或不足最多扣 25 分。
+填寫位置是 notebook 最底部**附錄 A**，每位組員一張表：
+
+| 表 | 對象 | 欄位 |
+| --- | --- | --- |
+| A.1 | Ho Nok Hei（S26202765） | 項次 / 工作部分 / 我使用的工具 / 我給 AI 的輸入 / AI 的輸出 / 我驗證了什麼 / 我的最終決定 |
+| A.2 | Li Chi Shing（S26206590） | 同上 |
+| A.3 | Chui Lap Tsuen（s24207500） | 同上 |
+
+規則：「我給 AI 的輸入」以原句填入、「AI 的輸出」寫 agent 實際執行的內容、
+尚未開始的部分明確標註「尚未開始」、由 agent 執行的驗證必須標明是 agent 執行。

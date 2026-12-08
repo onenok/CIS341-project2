@@ -1,6 +1,6 @@
 # CIS341 Project 2 — 完整任務清單
 
-> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-05 22:40**（B-2 標籤顯示 + 多／無標籤展示完成、Step 3 fresh-session 示範格完成、A.1 揭露補到 28 列）
+> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-08 13:08**（全檔逐段複查：待決事項、更新紀錄、C-1／C-3／D-3／F-1、E-0 的 6.4／5／6 一列；新增 `notes_for_cardo.md`）
 > 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
 >
 > **狀態標記說明**
@@ -11,8 +11,9 @@
 > - ❓ 無法確認（需人工核對，我不代為判斷）
 >
 > **本檔的證據來源以「實測」為準，不採信任何記錄檔案的自我描述。**
-> 已確認**與實測不符**的文件：`docs/PLAN.md`（baseline 分工已過期）、`docs/plan/hugo/agent_did_what.md`（標註進度已過期）、`README.md` 的「目前進度」勾選區（全未勾，實際 Step 1–3 已完成）、`docs/plan/hugo/part-b-extras-plan.md`（仍寫 50 張起點，實際 250 張）。
-> 仍與實測相符：`docs/gap_audit.md`、`docs/limitations_observations.md`。
+> 2026-12-08 複查後**已與實測相符**：`README.md`（已改寫「目前進度」與七分頁說明）、`docs/gap_audit.md`（三個缺口都已完成，已標結案）、`docs/limitations_observations.md`。
+> 仍與實測不符、**不要再引用**：`docs/PLAN.md`（baseline 分工已過期）、`docs/plan/hugo/agent_did_what.md`（標註進度已過期）、`docs/plan/hugo/part-b-extras-plan.md`（仍寫 50 張起點，實際 250 張）。
+> **`docs/TASKS.md` 本檔也可能過時**：任何數字若與 `python -m pytest -q`、`git log` 或 notebook 現況不符，以程式碼與實測為準。
 
 ---
 
@@ -35,70 +36,75 @@
 
 # 尚未完成總表（先看這一節）
 
-> 2026-12-05 20:55 實測。**按「距離截止還剩多少時間」與「分數」排序**，不按章節順序。
+> 2026-12-08 12:50 實測。**按「距離截止（12/13 23:59）還剩多少時間」與「分數」排序**，不按章節順序。
+>
+> **2026-12-08 現況一句話**：Baseline 五個 Step 與 Extra 1–10 全部實作完成，extras 名目 57.5 分
+> 已超過 50 分上限。剩下的不是「做功能」，是**收尾**：翻譯、揭露表、貢獻表、整份重跑、簡報。
 
 ## 一、你自己的（可以直接動手）
 
-| # | 項目 | 分數 | 預估 | 依據 | 阻塞 |
+| # | 項目 | 分數影響 | 預估 | 依據 | 現況 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **6.3.7 意外評級討論** | +2 | 0.5 h | rubric L332 | 檢視頁已完成（`python -m gallery.quality_review`）；notebook 6.3.7 已只列出 14 張不一致的相片並留空結論格；**文字必須你本人寫** |
-| 2 | ~~Step 4 的獨立放大預覽面板~~ | ~~+0.5~~ | — | rubric A-4 | ✅ **已完成 2026-12-06**（`PREVIEW_HINT`／`preview_of()`／`show_preview`，測試 17 → 21） |
-| 3 | **填貢獻表**（cell 0 三列） | 屬 A.1 揭露風險 | 0.5 h | 規格 §2 | 要先和 Angus／Cardo 對 E-0 |
-| 4 | **A.1 繼續補列** | — | 隨時 | 規格 A.4 | 無 |
+| 1 | **整份 notebook 重跑一次**（restart kernel → Run All） | 交付檔的 `execution_count` 與輸出是否可信 | 1 h（含 CLIP 載入） | 規格 §Submission | ⏳ 開發檔已全部跑過（36 個 code cell 都有 `execution_count`），但交付檔有 1 格為 `null`、7 格 `outputs` 不同 → 交付前重跑一次最保險 |
+| 2 | **`python tools/sync_submission.py` 後複查 0 差異** | 同上 | 5 min | AGENTS.md 規則 4 | ⏳ 每次改完 notebook 都要重跑 |
+| 3 | **A.1 繼續補列** | A.1 揭露風險（缺漏最多扣 25） | 隨時 | 規格 A.4 | 已 37 列（A.1-0 ～ A.1-36） |
+| 4 | **貢獻表三列**（notebook cell 0） | 簡報個人問答 12 分 | 0.5 h | 規格 §2 | ❌ 三列都要填，且要與 E-0 的 git 事實一致 |
+| 5 | **簡報**（12/14 B802 CBCC） | 20 分 | 2–3 h | 規格 §Presentation | ❌ 未開始 |
+| 6 | **全份英譯**（PR #12 不可用，見下） | 不是評分項，但 6.11 的示範與講師閱讀成本 | 3–4 h | — | ❌ 只有 6.2 標題等零星幾格已英文 |
 
-小計：**+2 分**（6.3.7），約 **1 小時**。
+小計：**收尾約 7–9 小時**，其中重跑與同步是硬需求，簡報是 20 分。
 
-> ✅ **2026-12-05 22:40 已完成並移出本表**：
-> - `ui.py` 顯示已存標籤（+1.5，rubric L328）
-> - notebook 6.3.6b 多標籤／無標籤各一張並列展示（與上列同一 rubric 列）
-> - Step 3 的 50 張 fresh-session 示範格（+4 防守，notebook 3.2）
->
-> 注意：這三項的 notebook 輸出目前 `execution_count` 仍是 `null`（由 agent 以獨立腳本驗證通過，**尚未由使用者本人在 notebook 內重跑**）。
+### 全份英譯：PR #12 的結論（2026-12-08）
 
-### 6.3.7 的前置工作：評級檢閱頁（目前完全沒有）
+Cardo 的 PR #12（`main_format`）把整份 notebook 轉成英文，但**不可直接合併**，原因是它 base 在
+`ee5583c`，落後 `main` 21 個 commit，`.ipynb` 必然全檔衝突；且內容有實質缺漏：
 
-使用者已明確要求「先能看到所有圖片以及他所有的評級」才寫討論。需要的東西：
+| 問題 | 證據 |
+| --- | --- |
+| Step 1／2／3／6 的「必要事項」`- [ ]` 清單整段消失 | `Install dependencies`、`Detect GPU`、`Stable` 在整份 PR notebook 出現 **0 次**（中文原版都有） |
+| 附錄 A 開頭的編號規則與 4 條填寫規則被砍成只剩標題 | `## Appendix A. AI Usage Disclosure` 之後直接接 A.1 |
+| 3.2 的「要驗證三件事」與「為何不用 `artifacts/index`」被砍 | 12 行 → 4 行 |
+| 6.4／6.5／6.6 是半成品 | 只剩 `import shutil, uuid, zipfile`、`UPLOAD_DIR = …`、`Funcntion for interfaces` |
+| 6.8（影音）不存在 | PR 的 cell 48 是 6.7、cell 50 是 6.9 |
+| 6.11 仍是四頁 | `### 6.11 Integrated Interface: Four Tabs`，現行是七頁且編號已變 `6.11.2` |
+| dev 60 格 vs submission 59 格 | 兩份不同步 |
+| 多帶 50 張圖 | 新增 `data/sample/sample/*.jpeg` 共 1.37 MB，與 `data/photos/` 重複 |
 
-```python
-# 資料在 artifacts/decider_results.json
-rec["raw_response"]["answers"]["quality"]
-# {"type": "choice", "choice": "clear_3",
-#  "probabilities": {"clear_3": ..., "some_detail_lost_2": ..., "hard_to_make_out_1": ...},
-#  "confidence": 0.8947...}
-LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
-```
+**可用的部分**：逐格三方比對後，有 **29 格**英譯的結構與中文原版一致（多為 code cell 的註解與表格類
+markdown），可當譯文底稿。判定方法：以 cell id 對齊 `ee5583c`／`pr/12`／`main`，比較行數、清單項數、
+表格列數與 CJK 字元數。
 
-- 300 張按評級分三組顯示（266 / 33 / 1）
-- 每張要能看到：圖片、`photo_id`、評級、`confidence`、三個機率
-- 建議加排序：按 `confidence` 由低到高（低信心 = 最可能「意外」）
-- 已知低信心 19 張 `confidence < 0.30`、最低 0.123
-- **討論文字必須使用者本人寫**；若由 AI 代寫，A.1 必須如實揭露
+→ 給 Cardo 的注意事項已寫在 `docs/teammate_messages/cardo/notes_for_cardo.md`。
 
 ## 二、組員的（你只能追，不能替他做）
 
-| # | 項目 | 分數 | 負責人 | 狀態 |
+| # | 項目 | 分數影響 | 負責人 | 狀態 |
 | --- | --- | --- | --- | --- |
-| 8 | **Extra 4 / 5 / 6** | **20** | Cardo | ❌ 零進度，`src/gallery/` 無對應模組 |
-| 9 | **A.2 的 8 列 AI 揭露** | 屬 25 分風險 | Angus | ❌ 全空 |
-| 10 | **A.3 其餘揭露列** | 屬 25 分風險 | Cardo | ⚠️ 只有 A.3-5 |
+| 7 | **A.2 的揭露列** | 屬 25 分風險 | Angus（Li Chi Shing） | ✅ 已填 10 列（`fbbee46`） |
+| 8 | **A.3 其餘揭露列** | 屬 25 分風險 | Cardo | ⚠️ 8 列，但 Cardo 表示今天（12/08）會補 |
+| 9 | **全份英譯** | 非評分項 | Cardo | ⏳ PR #12 不可用，需基於最新 `main` 重做 |
+| 10 | **刪多餘 code 與描述** | 非評分項 | Cardo | ⏳ 他的計劃，需在 `agreed` 範圍內做 |
 | 11 | E-0 貢獻表寫法的三方對齊 | 屬簡報 12 分 | 三人 | ❓ 未談 |
 
-## 三、決定題（不決定就會卡住）
+## 三、決定題（已結案，保留結論）
 
-| # | 問題 | 影響 | 期限 |
-| --- | --- | --- | --- |
-| 12 | A.2「mixed photo and video」是否為全體 extras 前置 | **37.5 分**（讀法 A 成立的話） | 12/06 前問講師 |
-| 13 | 要不要做 Extra 8（Video） | +最多 10 | 12/06 |
-| 14 | `artifacts/` 的 Decider 證據要不要另附或上 Drive | B-2／B-3 的可查核性 | 12/13 前 |
-| 15 | `colab-bootstrap` 要不要 merge | +4 備援 | 12/13 前 |
+| # | 問題 | 結論 |
+| --- | --- | --- |
+| 12 | A.2「mixed photo and video」是否為全體 extras 前置 | **已不需要**：Extra 8 已完成，Text Search 確實把照片與影片幀排在同一份清單 |
+| 13 | 要不要做 Extra 8（Video） | ✅ **已做**（10 分級：PySceneDetect 抽幀＋混合排序） |
+| 14 | `artifacts/` 的 Decider 證據要不要另附 Drive | ⚠️ 仍未決；講師 clone 後看不到 `decider_results.json` |
+| 15 | `colab-bootstrap` 要不要 merge | ❌ **不 merge**：教授回信說不要求 Colab，`pyproject.toml` 的 `<3.13` 與 Colab 的 3.13 衝突 |
 
 ## 四、明確「不用做」的（別浪費時間）
 
 - ❌ **不需要 Colab**（教授 2026-12-05 回信：文件清楚到能在他電腦跑即可）
-- ❌ **不需要 `ffmpeg` CLI**（faster-whisper 走 PyAV，已實測）
-- ❌ **不需要更大/更好的 Whisper 模型**（`I'll rat the father` 這類錯誤聲學上無解，加大模型不會修好）
-- ✅ **Extra 7 已完成，不要重做**
-- ⚠️ **不要 `git add` `data/photos/`、`data/extra/`、`artifacts/`**
+- ❌ **不要 merge `colab-bootstrap`**（同上，且會拖進 3 筆衝突）
+- ❌ **不要 merge PR #12**（落後 21 commit＋刪掉 requirement 清單，見上）
+- ❌ **不需要 `ffmpeg` CLI**（PySceneDetect 走 OpenCV 解碼，已實測）
+- ❌ **不需要更大／更好的 Whisper 模型**（`I'll rat the father` 這類錯誤聲學上無解）
+- ❌ **不需要再做 Extra 4／5／6**（已在 6.4／6.5／6.6＋6.11.1 完成）
+- ✅ **Extra 1–10 全部完成，不要重做**
+- ⚠️ **不要 `git add` `data/photos/`、`data/extra/`、`data/uploads/`、`artifacts/`**
 
 ---
 
@@ -158,7 +164,7 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
       3. 每一條路徑的父目錄都是 `data/photos/`（證明 `data/extra/` 的 250 張沒有被混進來）
       4. `embeddings.npy` 真的落地在該暫存目錄
     - 實測輸出（agent 以獨立腳本執行同一段原始碼）：重建 **50 張**、矩陣 `(50, 512)`、冷啟動 **16.8 秒**、暫存目錄事後清空、無例外
-    - 仍未做：使用者本人尚未在 notebook 內重跑（該格 `execution_count` 仍是 `null`）
+    - 已在 notebook 內實跑（cell 15，`execution_count` 非 `null`、3 個輸出）；交付前重跑一次即可
 
 ### A-4. Step 4：基礎介面（5 分）
 
@@ -244,7 +250,7 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
         | 從未送去 Decider | `未標註` | 快取裡沒有這張 |
       - `format_results(results, *, lookup=describe_labels)` 的 `lookup` 可注入 → 測試不必依賴不進版控的 `artifacts/` 快取
       - `format_album_members()` 的 caption 也帶同樣兩段
-      - `tests/test_ui.py` 由 11 個測試增為 **17 個**（4 種標籤狀態 + `DescribeLabelsTests` 2 個真實快取測試，無快取時 skip）
+      - `tests/test_ui.py` 由 11 個測試增為 **17 個**（4 種標籤狀態 + `DescribeLabelsTests` 2 個真實快取測試，無快取時 skip）；2026-12-08 已增為 **29 個**（另含 `ExtraTabsTests`、放大檢視、`serve_paths` 6 個路徑）
       - 真實快取實測：`pexels-photo-19116737 — similarity: 0.3153｜3：清晰｜plants`、`wikimedia-15850605｜3：清晰｜無標籤`、未快取 → `未標註`
     - **展示多標籤／無標籤 ✅ — notebook 6.3.6b（markdown index 39 ＋ code index 40）**
       - 從快取自動挑「標籤最多的那張」與「零標籤的第一張」，並列圖片與 `format_results()` 會產生的那段 caption
@@ -273,30 +279,42 @@ LEVELS = {"clear_3": 3, "some_detail_lost_2": 2, "hard_to_make_out_1": 1}
     - 實測：`b — similarity: 0.8333｜Unrated`；`tests/test_ui.py` 兩個斷言鎖住這行為
   - 高低分與意外案例（A.2 同一列，兩項**合計 2 分**）
   - 展示最高與最低評分的照片 → ✅ cell 6.3.5
-  - **討論你會給不同評分的例子** → ❌ **仍缺，這是 B-3 唯一還沒拿的 2 分**
-    - notebook 6.3.7 已改為只列出 `data/annotations/quality_marks.csv` 裡判為「應更好／應更差」的 14 張相片與模型評級，下方保留一格 markdown 待本人寫結論
-    - 逐張檢視的工具已備：`python -m gallery.quality_review`（`src/gallery/quality_review.py`），一次顯示一張、選判斷即寫入 `data/annotations/quality_marks.csv`，回首已審核的照片仍顯示上次判斷
-    - 仍待使用者本人看完並寫下討論文字
+  - **討論你會給不同評分的例子** → ✅ **2026-12-08 完成（2 分）**
+    - notebook 6.3.7 的 cell 42 列出 `data/annotations/quality_marks.csv` 裡判為「應更好／應更差」的 **14 張**相片與模型評級，並存下 `artifacts/quality_disagreements.png`
+    - cell 43 是使用者本人寫的結論（模型的推斷基本合理，差異來自剪影或遠景中的模糊近景）
+    - 逐張檢視的工具：`python -m gallery.quality_review`（`src/gallery/quality_review.py`）
     - 規格舉例：「模型是否因為背景模糊而壓低分數，但主體其實很清楚？」
 
 ### B-4. Extra 4 — Listings from saved results（5 分）
 
-- 標籤篩選（2 分）→ ❌ 未實作
-- 品質排序或篩選（1 分）→ ❌ 未實作
-- 篩選後再做文字搜尋排序（2 分）→ ❌ 未實作
-- 現況：`ui.py` 只有 3 個 `gr.Tab`（Text Search / Albums / Duplicates），**無 Browse 分頁**，全庫 grep 無 Browse／filter 相關實作
+- 標籤篩選（2 分）→ ✅ 6.11「Browse by tag」分頁的 `Tag Filter` 下拉選單
+- 品質排序或篩選（1 分）→ ✅ `Minimum Quality` 下拉選單（0 = 不篩）
+- 篩選後再做文字搜尋排序（2 分）→ ✅ `browse_by_filters()` 先取符合條件的索引，再在交集內 `rank()`
+- 現況 ✅ — 程式在 notebook `# 6.4.1`（setup）與 `# 6.4.2`（`browse_by_filters`），版面在 `# 6.11.1`
+  - 實測：`browse_by_filters("plants", 2, "a red flower", 2)` → `Showing 2 of 124 matching photo(s).`
+  - 無符合結果時回傳空清單並提示「No photo matches …」
+  - 原始實作來自 Cardo 的 `cardo/main_format`（PR #9），整合時修掉兩處會壞的寫法：
+    `filter_interface.launch(...)`（會開第二個 app，已移除）與 `rank` 被迴圈變數覆蓋（改名 `position`）
 
 ### B-5. Extra 5 — Uploading photos（10 分）
 
-- 單張上傳（4 分）：清楚回饋、唯一 ID、重載前後都能搜尋 → ❌ 未實作
-- 批次上傳（3 分）：一次加多個檔，**只編碼新照片**再加進索引 → ❌ 未實作
-- ZIP 匯入（3 分）：解壓後走同一個批次流程，且能被搜尋 → ❌ 未實作
-- 現況：`pyproject.toml` 無相關依賴；`ui.py` 無 Add Photos 分頁
+- 單張上傳（4 分）：清楚回饋、唯一 ID、重載前後都能搜尋 → ✅
+- 批次上傳（3 分）：一次加多個檔，**只編碼新照片**再加進索引 → ✅
+- ZIP 匯入（3 分）：解壓後走同一個批次流程，且能被搜尋 → ✅
+- 現況 ✅ — notebook `# 6.5`（`add_photos`），版面在 `# 6.11.1` 的 `build_upload_tab()`
+  - ID 規則：新圖以內容雜湊命名（`UPLOAD_DIR / <hash8> / <原名>`），重傳同一張不會重複編碼
+  - `add_photos()` 用 `np.vstack` **附加**到 `artifacts/index_300`，不重建整份矩陣
+  - `config.UPLOAD_DIR = data/uploads`，`serve_paths()` 會 `mkdir` 並列入 `allowed_paths`
+    （Gradio 的 `allowed_paths` **只吃資料夾、不吃 glob**，寫 `data/*` 無效）
+  - ⚠️ 測試上傳會讓 `index_300` 從 300 變多；測完要把尾端多出的列與 `manifest.json` 一起還原
 
 ### B-6. Extra 6 — Search by photo（5 分）
 
-- 以圖搜圖（3 分）：查詢圖用與圖庫相同的模型編碼，回傳排序後的照片與 ID/分數 → ❌ 未實作
-- 查詢圖已在圖庫中的決策（2 分）：需說明並展示 → ❌ 未實作
+- 以圖搜圖（3 分）：查詢圖用與圖庫相同的模型編碼，回傳排序後的照片與 ID/分數 → ✅
+- 查詢圖已在圖庫中的決策（2 分）：需說明並展示 → ✅ 上傳圖庫內既有的圖時，Top-1 是自己、分數 1.0000
+- 現況 ✅ — notebook `# 6.6`（`search_by_photo`），版面在 `# 6.11.1` 的 `build_photo_tab()`
+  - 實測：以 300 張中的一張當查詢 → `Showing 3 result(s).`，Top-1 `1.0000`
+  - 決策寫在 6.11 的說明：查詢圖若已在索引中會排在第一位，此時重點看第 2 名以後
 
 ### B-7. Extra 7 — Voice search（5 分）
 
@@ -519,15 +537,15 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 ### C-1. 交付檔與 notebook 衛生
 
 - 改 `notebooks/gallery_dev.ipynb`，再跑 `python tools/sync_submission.py` 產生交付檔（**不可手改 `submission/`**）
-  - ~~現況 ⚠️ — 實測 `gallery_dev.ipynb` **45 格**、`submission/...ipynb` **46 格**，輸出皆為 106 個 → **交付檔比開發檔新，兩者已不同步~~** 交付檔多出來的那一格儲存格只是用來標記這個是交付檔不要修改, 並不是內容. 但該標註儲存格在遞交的時候需要移除
-  - `git status` 只有 `M notebooks/gallery_dev.ipynb` → 開發檔的改動尚未提交
+  - 現況（2026-12-08 實測）✅ 兩份都是 **69 格 / 36 code / source 完全相同**
+  - ⚠️ 但 `outputs` 有 **7 格**不同（cell 9／13／15／17／23／52／64）、`execution_count` 有 **9 格**不同（52／54–57／59／61／63／64），因為兩份被分別跑過 → 交付前必須 restart kernel → Run All → 再同步一次
 - notebook 必須**執行並保存輸出**
-  - 現況 ✅ 24 個 code cell、**85 個輸出**、`execution_count` 1–24 連續（2026-12-05 20:55 實測）
-  - 開發檔與交付檔目前**完全同步**：兩者都是 50 cells / 24 code / 85 outputs / ec 1–24
+  - 現況（2026-12-08 實測）開發檔 36 個 code cell **全部有** `execution_count`、共 **109 個輸出**；交付檔 1 格（cell 64）為 `null`
+  - 交付前檢查：`.\.venv\Scripts\python.exe tools\sync_submission.py` 應印 0 差異；再逐格比 `execution_count` 是否連續
 - 貢獻表放在 notebook **最上方**（規格 §2）
-  - 現況 ❌ — cell 0 的表格只有「Ho Nok Hei / S26202765」一列，**「負責部分」「已驗證部分」兩欄空白，另兩列完全空白**（2026-12-05 20:55 複查，仍未填）
+  - 現況 ❌ — cell 0 的三列表仍未填（2026-12-08 複查）
 - 說明文字放在相關結果旁邊，截圖放在介面程式碼旁邊
-  - 現況 ⚠️ — Step 5 的 4 張截圖內嵌在 cell 16，但 `assets/screenshots/` 只有 albums.png 與 duplicates.png
+  - 現況 ✅ — `assets/screenshots/` 已有 `voice_search.png`、`albums.png`、`duplicates.png`、`video_search.png`；Step 5 的 4 張截圖內嵌在對應 cell
 - 引用第三方程式碼或參考資料時，在使用的 cell 旁標註
 - 展示存檔與重載索引（嵌入檔在 notebook 能重建時為選用）
 
@@ -544,13 +562,14 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 - 每份需說明：誰用了哪個工具、要求它做什麼、它產出什麼、你們決定／修改／測試了什麼
 - 若某部分完全由工具寫成，要指出是哪個工具並說明你檢查了什麼
 - 若某部分沒有 AI 協助，也要明說
-- 現況
-  - A.1（Ho Nok Hei，本人）✅ **26 列**（A.1-0 … A.1-25），內容最完整
+- 現況（2026-12-08 複查）
+  - A.1（Ho Nok Hei，本人）✅ **37 列**（A.1-0 … A.1-36），內容最完整
     - A.1-23 = 6.3.5／6.3.6 品質評級顯示（commit `95c7817`）
     - A.1-24 = Extra 7 語音搜尋（commit `1c64f18`、`b8a5e29`）
-    - A.1-25 = 6.3.7 意外評級討論，**如實寫「尚未開始」**
-  - A.2（組員 2）❌ **8 列全空**（A.2-0 … A.2-7）→ 這是最嚴重的 25 分風險
-  - A.3（Cardo）⚠️ 只有 A.3-5 有內容
+    - A.1-25 = 6.3.7 意外評級討論（原寫「尚未開始」，討論完成後已更新）
+    - A.1-35／A.1-36 = Extra 4／5／6 整合與三個 bug 修正
+  - A.2（Li Chi Shing）✅ **10 列已填**（`fbbee46`，2026-12-07）
+  - A.3（Cardo）⚠️ **8 列**，Cardo 表示 2026-12-08 會補齊其餘部分
 - 注意：A.1-17 已自行作廢一組複現不出來的數字，這是**正確做法**（A.4：誠實解釋弱結果可得分）
 
 ### C-4. Moodle 提交
@@ -584,12 +603,20 @@ if not os.environ.get("HF_HUB_OFFLINE"):
   - 用輸出支持或**修正**你的說法
   - 缺席且未經核准 → 個人部分 0 分
 
-### D-3. 內部時間規劃（使用者自訂）
+### D-3. 內部時間規劃（使用者自訂，2026-12-08 重排）
 
-- **12/06 前**：完成所有要做的內容
-- **12/06 – 12/13**：整理內容、建立簡報與講稿、練習
-- 12/13 23:59：第一次繳交
-- 12/14：簡報
+| 日期 | 要做的事 |
+| --- | --- |
+| 12/08–12/09 | Cardo：全份英譯（基於最新 `main`）、補 A.3 其餘揭露列 |
+| 12/08–12/10 | 你：整份 notebook 重跑 → `sync_submission.py` → 貢獻表三列 |
+| 12/10–12/11 | 三人：英譯合併後再跑一次、A.1／A.2／A.3 三張表互相檢查 |
+| 12/11–12/13 | 簡報（團體 8 分＋個人 12 分）與講稿，至少完整練一次 |
+| **12/13 23:59** | **第一次繳交**（Moodle 狀態必須是 Submitted for grading） |
+| 12/14 | 簡報（B802 CBCC） |
+
+- 遲交每天扣 20%，最多五天
+- **第一次繳交就必須包含所有想被評分的功能**，之後再加的不計分
+- 三人的筆電不同 → 演示用其中一台跑得最順的，事先確認 `pytest -q` 與七個分頁都正常
 
 ---
 
@@ -609,7 +636,7 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 | Baseline Step 5（8 組查詢、結果表）     | Cardo              | **你**（`20cf069` 產生查詢與表格）＋ **Cardo**（`0c218b1`、`cf45b0b`：4 張截圖、非預期結果說明、A.3-5 揭露、在他自己的 RTX 5060 上執行）                                                     | ⚠️ 拆開的共筆           |
 | Extra 1（250 張資料）                   | 你                 | **你**                                                                                                                                                                                                   | ✅ 一致                   |
 | Extra 2／3（Decider）                   | 你                 | **你**                                                                                                                                                                                                   | ✅ 一致                   |
-| Extra 4／5／6                           | Cardo              | 無人（未實作）                                                                                                                                                                                                 | ❌ 空白                   |
+| Extra 4／5／6                           | Cardo              | **Cardo** 寫初版函式（PR #9 的 `cardo/main_format`，在 notebook 內）→ **你** 整合進 `ui.py` 的 `extra_tabs`、修 3 個 bug、搬位置、補測試與揭露（`6eaa745`、`5d513d6`） | ✅ 兩人都真（拆開的共筆） |
 | Extra 9／10                             | Angus              | **Angus**（`0e22aa8`：`albums.py`、`duplicates.py`）→ **你** 補 UI 分頁、測試、notebook、截圖、bug 修、lint（`61737b9`、`ad095fb`、`2b8e060`、`0746999`、`fdf36f7`、`d135e94`） | ✅ 兩人都真（拆開的共筆） |
 | `labels.py`（標籤／評分唯讀 API）     | 未記載             | **Angus**（`c2a821f`）                                                                                                                                                                                 | —                        |
 
@@ -623,76 +650,93 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 
 **建議動作**：把這張表拿去和 Angus、Cardo 各對一次，再一起填貢獻表。不要單方面改。
 
-### E-1. 現況分數快照
+### E-1. 現況分數快照（2026-12-08 重算）
 
-| 區塊            | 滿分 | 實測可拿到  | 缺口                       |
-| --------------- | ---- | ----------- | -------------------------- |
-| Baseline Step 1 | 2.5  | 2.5         | —                         |
-| Baseline Step 2 | 7.5  | 7.5         | —                         |
-| Baseline Step 3 | 10   | **10.0**    | —（3.2 示範格已補）        |
-| Baseline Step 4 | 5    | **5.0**     | —（放大預覽面板 2026-12-06 補上） |
-| Baseline Step 5 | 5    | 5.0         | —                         |
-| Extra 1         | 2.5  | 2.5         | —（連結已驗證可公開存取） |
-| Extra 2         | 5    | **5.0**     | —（標籤顯示 + 多／無標籤展示已補） |
-| Extra 3         | 5    | **3.5**     | 意外評級討論 2（顯示 1.5 已補） |
-| Extra 4/5/6     | 20   | **0** | 全部未實作                 |
-| Extra 7         | 5    | **5.0** | —（2026-12-05 完成）       |
-| Extra 8         | 10   | **10.0** | —（2026-12-14 完成，混合排序＋播放器） |
-| Extra 9         | 5    | 5.0         | —                         |
-| Extra 10        | 5    | 5.0         | —                         |
-| Presentation    | 20   | ?           | 未發生                     |
+| 區塊 | 滿分 | 自評 | 缺口 |
+| --- | --- | --- | --- |
+| Baseline Step 1 | 2.5 | 2.5 | — |
+| Baseline Step 2 | 7.5 | 7.5 | — |
+| Baseline Step 3 | 10 | 10.0 | —（3.2 全新工作階段示範已補） |
+| Baseline Step 4 | 5 | 5.0 | —（放大檢視面板 2026-12-06 補上） |
+| Baseline Step 5 | 5 | 5.0 | —（8 組查詢＋4 張截圖＋非預期說明） |
+| **Baseline 小計** | **30** | **30.0** | — |
+| Extra 1 額外資料 | 2.5 | 2.5 | —（250 張＋`sources.csv`＋Drive 連結驗證） |
+| Extra 2 Tagging | 5 | 5.0 | —（550/550 人工標註＋介面顯示） |
+| Extra 3 Quality | 5 | 5.0 | —（含 6.3.7 的 14 張不一致案例討論） |
+| Extra 4 Listings | 5 | 5.0 | —（6.4／6.11「Browse by tag」） |
+| Extra 5 Uploading | 10 | 10.0 | —（6.5／6.11「Add Photos」，單張／多張／ZIP） |
+| Extra 6 Search by photo | 5 | 5.0 | —（6.6／6.11「Search by Photo」） |
+| Extra 7 Voice | 5 | 5.0 | —（6.7／6.11「Voice Search」） |
+| Extra 8 Video | 10 | 10.0 | —（6.8，PySceneDetect 抽幀＋混合排序，走 10 分級） |
+| Extra 9 Smart albums | 5 | 5.0 | —（`albums.py`／6.11「Albums」） |
+| Extra 10 Duplicates | 5 | 5.0 | —（`duplicates.py`／6.11「Duplicates」） |
+| **Extras 名目小計** | 57.5 | **57.5 → 封頂 50** | 超過上限，取 50 |
+| Presentation | 20 | ? | ❌ 未發生（12/14） |
+| **合計** | **100** | **80 + 簡報** | 簡報是最後 20 分 |
 
-**目前實測 extras 合計 ≈ 31.0 / 50**（2.5 + 5.0 + 3.5 + 5 + 5 + 10）
+> 這張表是**按 rubric 逐項對照的自評**，不是講師給的分數。extras 名目 57.5 分已超過 50 分上限，
+> 所以不需要再補任何 Extra；多做的部分不會加分。
 
-（兩版前的 17.5 → 19.5：Extra 7 由 0 → 5、Extra 3 由 1.5 → 3.5；19.5 → **21.0**：Extra 2 由 3.5 → 5.0；21.0 → **31.0**：Extra 8 由 0 → 10）
+### E-1b. Extras 已封頂
 
-**目前實測 baseline 合計 ≈ 29.5 / 30**（2.5 + 7.5 + 10.0 + 4.5 + 5.0）
+extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**。
 
-### E-1b. 距離 50 分上限還差多少
+原本列在這裡的 19 分缺口（Cardo 的 Extra 4/5/6 = 20 分、Extra 3 討論 2 分）在 2026-12-07／08 全部補齊：
 
-extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的：
-
-| 來源 | 可補分數 | 狀態 |
+| 來源 | 分數 | 狀態 |
 | --- | --- | --- |
-| Cardo 的 Extra 4 / 5 / 6 | 20 | ❌ 全未實作 |
-| Extra 3 意外評級討論 | 2 | ❌ 待你本人看圖後寫 |
-| Extra 8 影片（10／6／5 分封頂） | 10 | ✅ 完成（2026-12-14，走 10 分級） |
-| **合計** | **22** | 只要再多做 **19** 就封頂 |
+| Extra 4 / 5 / 6（PR #9 整合） | 20 | ✅ 2026-12-07 |
+| Extra 3 意外評級討論 | 2 | ✅ 2026-12-08（cell 42／43） |
+| Extra 8 影片 | 10 | ✅ 2026-12-14 級別的完成度 |
+
+→ 現在的風險不在分數缺口，在**收尾品質**：`execution_count` 是否為實跑、揭露表是否齊、貢獻表是否與 git 一致。
 
 ### E-2. 單點故障（整段歸零風險）
 
-0. **🟡 notebook 在全新 Colab session 起不來** — **已降級**（教授 2026-12-05 回信：評分只要求「文件清楚到能在他電腦上跑」）
-   - 實測：`main` 的 cell 0.1 立即 `FileNotFoundError: '/content/project2/artifacts'`
-   - 六條原因疊加：Colab 分支硬寫 `/content/project2` 且不檢查、`mkdir` 缺 `parents=True`、`%pip install` 被註解、無自動 `git clone`、無自動 `unpack_sample.py`、`pyproject.toml` 的 `<3.13` 讓 Colab（3.13）無法 `pip install -e .`
-   - **已於分支 `colab-bootstrap` 修好並在 Colab 實測通過（Step 1–5 全綠）**，**尚未 merge**（2026-12-05 20:50 複查：`origin/main..origin/colab-bootstrap` 仍有 3 筆未併入：`e13d391`、`f9223dd`、`4c83cb4`；反向 12 筆是 main 上較新的工作）
-   - 影響：若 merge 進 `main`，A.1 第 3 列的 4 分有備援；不 merge 則該 4 分依賴教授是否願意在本機跑
-   - 12/14 上台演示已改用組員自己的筆電，不依賴 Colab
+0. ~~notebook 在全新 Colab session 起不來~~ — ❌ **不處理**（教授 2026-12-05 回信：評分只要求「文件清楚到能在他電腦上跑」）
+   - `colab-bootstrap` 分支已修好並在 Colab 實測 Step 1–5 全綠，但**決定不 merge**：
+     `pyproject.toml` 的 `requires-python = ">=3.12,<3.13"` 會讓 Colab（3.13）無法 `pip install -e .`，
+     而放寬這個約束是 AGENTS.md 明令禁止的
+   - 12/14 上台演示用組員自己的筆電
 1. **`extra.rar` 的分享連結** — ✅ **已驗證可公開存取**（2026-12-05）
-   - `https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view` 回 200，檔案頁正常渲染，且未導向登入
-   - 直連 `drive.usercontent.google.com/download` 回的是「檔案過大需確認」中介頁（>100 MB 的正常行為），代表權限是「知道連結即可檢視」
+   - `https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view` 回 200，未導向登入
    - 但**講師實際上點不點得開仍建議自己用無痕視窗試一次**，這是零成本的保險
-2. **A.2 開頭那句**：「Use Gradio tabs as shown in Section 5, **with mixed photo and video results in Text Search**」— 若被解讀為「所有 extras 的前置條件」，不做 Extra 8 會影響全部 extras（50 分）。詳細分析見 F-4
-3. **Extra 4/5/6 的 20 分** — 實作為 0，是全案最大缺口
-   - 已確認：`git ls-files` 的 `src/gallery/` 裡沒有任何 listing／upload／search-by-photo 模組
-4. ~~**Step 4 的獨立放大預覽面板（0.5 分）**~~ — ✅ **已完成 2026-12-06**：`ui.py` 加 `gallery.select()` 與放大面板，`pytest tests/test_ui.py` 21 passed
-5. **貢獻表空白 + A.2 全空** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」。A.1 已 26 列，但 **A.2 仍是 8 列全空**，這是目前最尖銳的單點
-6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — `git ls-files artifacts` 只回 `.gitkeep`，證實 `decider_results.json`（300 筆）、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控
-   - 已進版控的替代證據只有 `data/annotations/tag_disagreement_notes.csv` 與 `tag_uncertain_notes.csv`
+2. ~~A.2 開頭那句「mixed photo and video results」~~ — ✅ **已非風險**：Extra 8 做完，Text Search 真的混合排序
+3. ~~Extra 4/5/6 的 20 分~~ — ✅ **已補齊**（PR #9 整合，見 B-4／B-5／B-6）
+4. ~~Step 4 的獨立放大預覽面板（0.5 分）~~ — ✅ **已完成 2026-12-06**
+5. **貢獻表空白** — 直接觸發「Missing or inadequate disclosure can cost up to 25 marks」
+   - A.1 已 37 列、A.2 已 10 列、A.3 已 8 列
+   - **仍未填的是 notebook cell 0 的 Contribution Table 三列**，這是最尖銳的單點
+6. **Extra 2／3 的證據全在 `artifacts/`（`.gitignore`）** — ⚠️ 仍未解
+   - `git ls-files artifacts` 只回 `.gitkeep`，`decider_results.json`（300 筆）、`manual_labels_50.csv`、`tag_comparison_50.csv` 都不在版控
+   - 已進版控的替代證據只有 `data/annotations/` 底下那幾份 CSV
    - → **講師 clone 下來看不到標籤與評分的原始資料**，除非另附或從 Drive 取得
    - 這會連帶讓 B-2／B-3 的「answers saved by photo ID and reused」這一列失去可查核的證據
+7. **`execution_count` 與輸出是否為實跑** — ⚠️ **新風險**
+   - 2026-12-08 實測：`submission/` 與 `notebooks/` 的 `source` 完全相同（69 格、36 code），但 `outputs` 有 7 格、`execution_count` 有 9 格不同
+     （cell 9／13／15／17／23／52／54–57／59／61／63／64），因為兩份各自被跑過
+   - 交付前必須：restart kernel → Run All → `sync_submission.py` → 確認兩份 0 差異
+8. **PR #12 的英譯若被誤合** — ⚠️ 已擋下
+   - 它會刪掉 Step 1／2／3／6 的「必要事項」清單與附錄 A 的填寫規則
+   - 已在 [docs/teammate_messages/cardo/notes_for_cardo.md](teammate_messages/cardo/notes_for_cardo.md) 寫明不可覆蓋的區塊
 
 ### E-3. 文件與實測不符之處（避免被誤導）
 
-| 文件                                             | 記載                                  | 實測                                                              |
-| ------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------- |
-| `README.md` 目前進度                           | 全部未勾選                            | Step 1–3 已完成                                                  |
-| `docs/PLAN.md`                                 | shing 負責 Step 1–3、Cardo 負責 4–5 | 與現行分工不同                                                    |
-| `docs/PLAN.md`、`extra.md` 的 Step 4–5 指派 | Cardo 負責 Gradio 介面                | `ui.py` 全部由 OneNok_HK 提交；Cardo 的提交只有 notebook 與截圖 |
-| `docs/PLAN.md` 的 Step 1 指派                  | shing（Angus）                        | 模組骨架與 `scan_gallery` 由 OneNok_HK 提交（`62cd9d5`）      |
-| `extra.md` 的 Extra 9/10 指派                  | Angus 負責                            | Angus 寫演算法，UI／測試／notebook／截圖由 OneNok_HK 補           |
-| `docs/plan/hugo/agent_did_what.md`             | 人工標記 0/500、Decider 0/250         | 550/550、300 筆                                                   |
-| `docs/plan/hugo/part-b-extras-plan.md`         | 以 50 張額外相片為起點                | 已有 250 張                                                       |
-| 早期記憶中的 `extra.rar` 路徑                  | 位於 repo 根目錄                      | 實際在 `data/extra/extra.rar`                                   |
+**2026-12-08 已修正**：`README.md` 的「目前進度」（原本全未勾）、七分頁說明（原本寫 6.6 三分頁）、
+`src/gallery/` 註解（原本寫 `search.py`／`ui.py`「待補」）、`docs/gap_audit.md` 的三個缺口（已全部完成，已標結案）。
+
+仍未修、**不要引用**：
+
+| 文件 | 記載 | 實測 |
+| --- | --- | --- |
+| `docs/PLAN.md` | shing 負責 Step 1–3、Cardo 負責 4–5 | 與現行分工不同（見 E-0） |
+| `docs/PLAN.md`、`extra.md` 的 Step 4–5 指派 | Cardo 負責 Gradio 介面 | `ui.py` 全部由 OneNok_HK 提交 |
+| `docs/PLAN.md` 的 Step 1 指派 | shing（Angus） | 模組骨架與 `scan_gallery` 由 OneNok_HK 提交（`62cd9d5`） |
+| `extra.md` 的 Extra 9/10 指派 | Angus 負責 | Angus 寫演算法，UI／測試／notebook／截圖由 OneNok_HK 補 |
+| `docs/plan/hugo/agent_did_what.md` | 人工標記 0/500、Decider 0/250 | 550/550、300 筆 |
+| `docs/plan/hugo/part-b-extras-plan.md` | 以 50 張額外相片為起點 | 已有 250 張 |
+| `docs/plan/hugo/pr9-salvage-plan.md` | 6.4／6.5／6.6 的整合計劃 | 已實作完成（v6 的第 9 步已完成），文件保留作決策紀錄 |
+| 早期記憶中的 `extra.rar` 路徑 | 位於 repo 根目錄 | 實際在 `data/extra/extra.rar` |
 
 ---
 
@@ -702,18 +746,23 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
 
 ### F-1. 真正的槓桿排序（以「每小時換到多少分」計）
 
-> **已於 2026-12-05 22:40 重排**：原第 3–6 項中，B-2 標籤顯示 + 多／無標籤展示、Step 3 的 fresh-session 展示皆已完成並移出。
+> **2026-12-08 重寫**：所有「做功能」的項目都已結案，槓桿只剩「不熟就丟分」的幾項。
 
-1. **Presentation 個人 12 分** — 不需寫任何新程式，只需要你講得出來。你目前對專案不熟，這是唯一「不熟就整段丟掉」的 12 分。
-2. **Cardo 的 Extra 4 / 5 / 6（20 分）** — 全案最大缺口，且**不是你能獨力決定的**。第一件事是問進度，不是自己開工。
-3. **B-3 的「意外評級討論」（+2 分）** — 你自己看圖寫，估 0.5 小時。需要先有一個能逐張看 300 張的頁面。
-4. ~~**Step 4 的獨立預覽面板（+0.5 分）**~~ → ✅ **已完成 2026-12-06**
-5. **🟢 notebook 在全新 Colab 起不來（+4 分備援）** — 已在分支 `colab-bootstrap` 修好並實測通過，只待 merge。但教授已說評分不要求 Colab，優先度下降。
-6. Extra 8（+最多 10）— 估 5–8 小時，素材要自己抓。
-7. ~~Extra 7（+5 分）~~ → ✅ **已完成（2026-12-05）**
-8. ~~B-2 標籤顯示 + 多／無標籤展示（+1.5）~~、~~Step 3 fresh-session 展示（+4 防守）~~ → ✅ **已完成（2026-12-05 22:40）**
+1. **Presentation 個人 12 分** — 不需寫任何新程式，只需要你講得出來。你對專案不熟，這是唯一「不熟就整段丟掉」的 12 分。**優先度最高**。
+2. **貢獻表三列（12 分的前置）** — 空白會直接讓個人問答失分，且與 git 事實不符會三個人一起扣。
+3. **整份 notebook 重跑並同步** — 不花腦力但花時間（約 1 小時），不做則交付檔的輸出不可信。
+4. ~~Cardo 的 Extra 4 / 5 / 6（20 分）~~ → ✅ **已整合（2026-12-07）**
+5. ~~B-3 的「意外評級討論」（+2 分）~~ → ✅ **已完成（2026-12-08）**
+6. ~~Step 4 的獨立預覽面板（+0.5 分）~~ → ✅ **已完成 2026-12-06**
+7. ~~notebook 在全新 Colab 起不來（+4 分備援）~~ → ❌ **不處理**（教授不要求 Colab）
+8. ~~Extra 8（+最多 10）~~ → ✅ **已完成**
+9. ~~Extra 7（+5 分）~~ → ✅ **已完成（2026-12-05）**
+10. **全份英譯** — 非評分項，但影響講師閱讀速度；PR #12 不可用，需重做
 
-### F-2. Extra 7 與 Extra 8 哪個容易做（結論：**7 明顯容易，你的直覺是對的**）
+### F-2. Extra 7 與 Extra 8 哪個容易做（**已結案，保留作決策紀錄**）
+
+> 結論已驗證：Extra 7 先做（2026-12-05 完成，實際 2–3 小時），Extra 8 後做（完成，5–8 小時級別）。
+> 當時的判斷是「8 沒有便宜的降級版本」，實際做下來也確實走了 PySceneDetect 10 分級。
 
 | 比較項               | Extra 7 — Voice（5 分）                                                        | Extra 8 — Video（5／6／10 分）                                       |
 | -------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -800,8 +849,12 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
 - **Extra 2 — Tagging**（5 分）→ Part B-2
 - **Extra 3 — Quality rating**（5 分）→ Part B-3
 - **Extra 7 — Voice search**（5 分）→ Part B-7 ✅ **已完成 2026-12-05**
+- **Extra 8 — Video search**（10 分）→ Part B-8 ✅ **已完成**（走 PySceneDetect 10 分級）
 - **Extra 9／10 的 UI、測試、notebook、截圖**（Angus 寫演算法）→ Part B-9、B-10
-- **Extra 8** → 尚未決定，依規則不列入分工
+- **Extra 4／5／6 的整合**（Cardo 寫初版，PR #9）→ Part B-4、B-5、B-6 ✅ **2026-12-07**
+  - 移植方式：`build_interface(..., extra_tabs=[...])` 注入，分頁版面留在 notebook `# 6.11.1`
+  - 修掉原版三處會壞的地方：`filter_interface.launch()` 開第二個 app、`rank` 被迴圈變數覆蓋成 int、`data/uploads` 不在 `allowed_paths`
+- **翻譯與文件維護** → Part C-1、C-3
 
 ### 待辦事項
 
@@ -826,7 +879,7 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
       - → 在全新 clone（`artifacts/index` 不存在）直接呼叫 `search()` 會自動重建，行為正確
     - **已完成 — notebook 3.2（markdown index 14 ＋ code index 15）**：`SearchEngine(index_dir=<空暫存目錄>)`，斷言 `len(engine.photos) == 50`、ID 順序一致、路徑全在 `data/photos/`、`embeddings.npy` 落地，再跑兩個查詢
     - 實測（agent 以獨立腳本跑同一段原始碼）：50 張、`(50, 512)`、16.8 秒、暫存目錄清空
-    - ⚠️ 使用者本人尚未在 notebook 內重跑（`execution_count` 仍是 `null`）
+    - 已在 notebook 內實跑（cell 15，`execution_count` 非 `null`）
 - Baseline Step 4（`ui.py` 由**你**提交，`20cf069`）
   - [X] 文字框／Search 按鈕／`gr.Gallery`／呼叫 `search`
   - [X] 依名次更新、caption 顯示 ID 與相似度
@@ -845,23 +898,21 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
   - [X] **讓 `ui.py` 的搜尋結果與預覽顯示已存標籤**（1.5 分，rubric L328）
     - caption 現為 `ID — similarity: 分數｜評級｜標籤`，由 `describe_labels()` 產生
     - 4 種狀態：有標籤／`無標籤`／`未標註`／`decider_results.json` 不存在（fresh clone 時 `assessment()` 回 `None` → `未標註`，不報錯）
-    - `tests/test_ui.py` 已更新並補案例，現有 **17 個測試**（`FormatResultsTests` 5 個 + `DescribeLabelsTests` 2 個）
+    - `tests/test_ui.py` 已更新並補案例，現有 **29 個測試**（`FormatResultsTests`、`DescribeLabelsTests`、`ExtraTabsTests`、放大檢視、`serve_paths`）
   - [X] 在 notebook 展示「一張多標籤」與「一張已檢查但無標籤」的照片
     - 已完成為 6.3.6b（markdown index 39 ＋ code index 40）：自動挑標籤最多與零標籤各一張，並列圖片與 caption，並斷言「無標籤」≠「未標註」
     - 實測輸出：`wikimedia-19003350`（多標籤）與 `wikimedia-118215566`（無標籤）；全 300 張中多標籤 216 張、無肯定標籤 15 張
-    - ⚠️ 使用者本人尚未在 notebook 內重跑
+    - 已在 notebook 內實跑（cell 40，`execution_count` 非 `null`、6 個輸出）
 - Extra 3
   - [X] `choice` 問題、評分選項、Unrated 規則
   - [X] 評分依 photo ID 儲存
   - [X] 展示最高與最低評分照片（cell 6.3.5）
   - [X] **讓 `ui.py` 顯示評分／Unrated**（1.5 分，rubric L331，commit `95c7817`）
-  - [ ] **補「我會給不同評分的例子」討論**（2 分，rubric L332，**唯一 0 分的 baseline 相鄰項**）
-    - cell 42（6.3.7）已改為只列出 14 張「我判斷與模型不同」的相片與評級；判讀文字格已留空待本人撰寫
-    - **前置條件已備**：`python -m gallery.quality_review` 開啟逐張檢視頁（一次一張、記下「同意／應更好／應更差」）
-      - 資料來源：`artifacts/decider_results.json` 的 `rec["raw_response"]["answers"]["quality"]`
-      - 已備妥的候選：`pexels-photo-19310131`（400×400、淺景深、`clear_3` 0.4949 vs `some_detail_lost_2` 0.4839，差距 0.0110）
-      - 全庫分佈：`clear_3` 266/300（88.7%）、`some_detail_lost_2` 33、`hard_to_make_out_1` 1；信心中位數 0.790、最低 0.123、<0.30 有 19 張
-    - 討論文字**必須由你本人看完圖後寫**，AI 只能提供資料
+  - [X] **補「我會給不同評分的例子」討論**（2 分，rubric L332）✅ **2026-12-08 完成**
+    - cell 42 只列出「人工判斷與模型評級不同」的 14 張，並存下 `artifacts/quality_disagreements.png`
+    - cell 43 是你本人寫的結論：模型的推斷基本合理，幾個差異來自剪影或遠景中的模糊近景
+    - 前置工具：`python -m gallery.quality_review`（一次一張、記「同意／應更好／應更差」）
+    - 全庫分佈：`clear_3` 266/300、`some_detail_lost_2` 33、`hard_to_make_out_1` 1；信心中位數 0.790、最低 0.123
 - Extra 7（✅ 2026-12-05 完成）
   - [X] 語音轉文字（`voice.py`，faster-whisper + CUDA/CPU 自動選擇）
   - [X] 錄音→轉錄→搜尋一鍵完成（`ui.py` Voice Search 分頁）
@@ -871,10 +922,20 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
   - [X] 6 個單元測試（`tests/test_voice.py`）
   - [X] 截圖 `assets/screenshots/voice_search.png`
   - [X] A.1-24 揭露列
-- 收尾
-  - [ ] 填貢獻表自己那一列
-  - [X] 維護 A.1 揭露列（現已 26 列）
-  - [ ] 確認 `extra.rar` 與來源清單可被講師存取
+- Extra 4／5／6 整合（✅ 2026-12-07，PR #9）
+  - [X] `ui.py` 加 `ExtraTab` 型別與 `extra_tabs` 參數（4 行迴圈，全份筆記本仍只有一個 app）
+  - [X] `tests/test_ui.py` 加 2 個測試（builder 被呼叫、`extra_tabs=()` 時不多分頁）
+  - [X] notebook 新增 6.4／6.5／6.6 三節共 7 格，三個 builder 收在 `# 6.11.1`
+  - [X] 修 `rank` 被迴圈變數覆蓋（三處改名 `position`）
+  - [X] `config.UPLOAD_DIR` ＋ `serve_paths()` 加 `data/uploads` 並 `mkdir`
+  - [X] A.1-35／A.1-36 揭露列
+- 收尾（**目前唯一還沒做的就是這一段**）
+  - [ ] **整份 notebook restart kernel → Run All**，確認 6.11 七個分頁、`Add Photos` 可預覽、Step 5 數字不變
+  - [ ] 跑完 `python tools/sync_submission.py`，確認 dev ↔ submission 0 差異
+  - [ ] 填貢獻表自己那一列（要與 E-0 的 git 事實一致）
+  - [X] 維護 A.1 揭露列（現已 37 列，A.1-0 ～ A.1-36）
+  - [ ] 確認 `extra.rar` 與來源清單可被講師存取（用無痕視窗點一次）
+  - [ ] 簡報（12/14 B802 CBCC，20 分）
 
 ## 組員 2 — Angus（shing，`angus1244`）
 
@@ -905,24 +966,23 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
   - [X] 並排顯示、ID 與分數
   - [X] 保留建議與理由
 - 揭露
-  - [ ] **補 A.2 的 8 列 AI 揭露**（目前全空，這是 25 分風險的一部分）
+  - [X] **A.2 的 10 列 AI 揭露**（`fbbee46`，2026-12-07 已填）
 - 待確認
   - [ ] 由他確認 E-0 表中「Baseline Step 1 是他負責」這條分工記載與 git 不符，一起決定貢獻表怎麼寫
 
 ## 組員 3 — Cardo（Chui Lap Tsuen，s24207500）
 
-> **git 實測**：3 筆提交，全部與 `src/gallery/*.py` 無關。
-> `cf45b0b`／`0c218b1` 的內容是：notebook 章節重新編號、在**他自己的 RTX 5060 筆電**上執行並存下輸出、**4 張 Step 5 截圖**（內嵌為 attachment）、非預期結果說明、A.3-5 揭露文字。
-> `3f49337` 是把整個專案 zip 上傳到 repo 根目錄（非程式貢獻，建議之後清掉）。
-> → 他的實際貢獻是 **Step 5 的證據與報告**，不是 Step 4／5 的程式碼。詳見 E-0。
+> **git 實測**：初期 3 筆提交與 `src/gallery/*.py` 無關（notebook 章節重編、在自己的 RTX 5060 上執行並存輸出、4 張 Step 5 截圖、非預期結果說明、A.3-5 揭露）。
+> 2026-12-07 之後他的貢獻轉為**Extra 4／5／6 的初版實作**（PR #9 的 `cardo/main_format`），但那是 notebook 內的函式，不是 `src/gallery/` 模組；整合、修 bug、搬位置都由 OneNok_HK 完成。
 
 ### 負責範圍
 
-- **Baseline Step 5 的證據與報告**（截圖、非預期結果說明、A.3-5 揭露）
-- **Extra 4 — Listings from saved results**（5 分）→ Part B-4
-- **Extra 5 — Uploading photos**（10 分）→ Part B-5
-- **Extra 6 — Search by photo**（5 分）→ Part B-6
-- 合計 **20 分的 Extra，目前實作為 0**
+- **Baseline Step 5 的證據與報告**（截圖、非預期結果說明、A.3-5 揭露）✅
+- **Extra 4 — Listings from saved results**（5 分）→ Part B-4 ✅ **初版由他寫，2026-12-07 整合**
+- **Extra 5 — Uploading photos**（10 分）→ Part B-5 ✅ 同上
+- **Extra 6 — Search by photo**（5 分）→ Part B-6 ✅ 同上
+- **A.3 揭露表補齊** → Part C-3
+- **全份英譯** → Part C-1（PR #12 不可合併，需基於最新 `main` 重做）
 
 ### 待辦事項
 
@@ -930,42 +990,45 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
   - [X] 4 張截圖（含 1 個缺席主題）
   - [X] 非預期結果說明
   - [X] A.3-5 揭露
-  - [ ] 補齊 A.3 其餘揭露列（目前只有 A.3-5）
-- Extra 4（❌ 未開始）
-  - [ ] 依已存標籤篩選（2 分）
-  - [ ] 依品質評分排序或篩選（1 分）
-  - [ ] 篩選結果內再做文字搜尋排序（2 分）
-- Extra 5（❌ 未開始）
-  - [ ] 單張上傳：清楚回饋、唯一 ID、重載前後都能搜（4 分）
-  - [ ] 批次上傳：只編碼新照片再加索引（3 分）
-  - [ ] ZIP 匯入走同一批次流程（3 分）
-- Extra 6（❌ 未開始）
-  - [ ] 以圖搜圖（3 分）
-  - [ ] 查詢圖已在圖庫中的決策與展示（2 分）
+  - [ ] 補齊 A.3 其餘揭露列（現有 8 列；他表示 2026-12-08 會補）
+- Extra 4（✅ 初版已整合，2026-12-07）
+  - [X] 依已存標籤篩選（2 分）
+  - [X] 依品質評分排序或篩選（1 分）
+  - [X] 篩選結果內再做文字搜尋排序（2 分）
+  - [X] 整合時修掉：`filter_interface.launch(...)`（會開第二個 app）、`rank` 被覆蓋、`data/uploads` 不在 `allowed_paths`
+- Extra 5（✅ 初版已整合，2026-12-07）
+  - [X] 單張上傳：清楚回饋、唯一 ID、重載前後都能搜（4 分）
+  - [X] 批次上傳：只編碼新照片再加索引（3 分）
+  - [X] ZIP 匯入走同一批次流程（3 分）
+- Extra 6（✅ 初版已整合，2026-12-07）
+  - [X] 以圖搜圖（3 分）
+  - [X] 查詢圖已在圖庫中的決策與展示（2 分）
+- 全份英譯（PR #12 ❌ 不可合併）
+  - [ ] 基於最新 `main` 重開分支（`git fetch origin && git checkout -B main_format origin/main`）
+  - [ ] **只翻文字**，不動 `- [ ]` 必要事項清單、表格列數、`# 6.11.1`／`# 6.11.2` 的編號
+  - [ ] 不要 commit `data/sample/sample/`（與 `data/photos/` 重複）
+  - [ ] 不要手改 `submission/`，改 `notebooks/` 後跑 `python tools/sync_submission.py`
+  - [ ] 注意事項全文見 [notes_for_cardo.md](teammate_messages/cardo/notes_for_cardo.md)
 - 待確認
-  - [ ] Extra 4/5/6 的實際進度與可完成時間（這是全案最大缺口 20 分）
-  - [ ] **Step 4／5 的程式碼實際是你提交的**，但分工寫成他 → 貢獻表要怎麼寫，需要他同意
-  - [ ] Extra 4/5/6 要動 `ui.py`（你的檔案）→ 誰開分支、誰合併要先講好
+  - [ ] **Step 4／5 的程式碼實際是 OneNok_HK 提交的**，但分工寫成他 → 貢獻表要怎麼寫，需要他同意
 
 ---
 
 ## 待決事項（尚未有答案，不是我漏寫）
 
-1. **notebook 的 Colab 修法** — ✅ **已解決**（分支 `colab-bootstrap` 的 `docs/COLAB_RISK.md` 與 C-0）
-   - cell 0.0（自動 `git clone` + 安裝 + 解壓）與 cell 0.1 的 `mkdir(parents=True)` 已完成並實測
-   - 目標只到 Step 5（6.x 需要 1.06 GB 的 `extra.rar`，已確定不納入 Colab 路徑）
-2. ~~你本人要不要做 Extra 7（Voice，5 分）~~ → ✅ **已決定並完成（2026-12-05）**
-   - Extra 7 全 5 分到位，剩 Extra 8（Video，10 分）**尚未決定**
-   - 分析結論仍是「8 沒有便宜的降級版本」，做之前要先量剩餘時間（F-2）
-3. ~~A.2 開頭「mixed photo and video results」是否為全體 extras 的前置條件~~
-   - 我的判斷：讀法 C（只是擺放規則），約 75% 信心
-   - 你已表示「不可能必定要做 video」→ 若要確認，問法見 F-4
-   - **仍建議在 12/06 前問講師**：這是 37.5 分的不對稱賭注
-4. Extra 2／3 的證據檔案是否要從 `artifacts/`（不進版控）搬到 `data/annotations/`，或改由 notebook 從 Drive 下載
-5. 貢獻表三列要照 git 寫還是照分工文件寫（E-0）
-6. Cardo 的 20 分實際狀況（下午 3 點 Discord call 會問）
-7. ~~Extra 9/10 的貢獻歸屬~~ → 已確認：Angus 寫模組，你審查 PR 並合併
+1. ~~notebook 的 Colab 修法~~ → ❌ **結案：不處理**（教授回信不要求 Colab；`colab-bootstrap` 不 merge）
+2. ~~你本人要不要做 Extra 7（Voice，5 分）~~ → ✅ **已完成（2026-12-05）**
+3. ~~你本人要不要做 Extra 8（Video，10 分）~~ → ✅ **已完成**（PySceneDetect 抽幀＋混合排序，10 分級）
+4. ~~A.2「mixed photo and video」是否為全體 extras 前置~~ → ✅ **已非風險**（Extra 8 做完）
+5. Extra 2／3 的證據檔案是否要從 `artifacts/`（不進版控）搬到 `data/annotations/`，或改由 notebook 從 Drive 下載
+6. 貢獻表三列要照 git 寫還是照分工文件寫（E-0）
+7. ~~Cardo 的 20 分實際狀況~~ → ✅ **已結案**（PR #9 整合完成，2026-12-07）
 8. ~~`extra.rar` 分享連結是否可被講師開啟~~ → 已驗證可公開存取；剩「無痕視窗自己點一次」的保險動作
+9. **全份英譯要誰做、什麼時候做**（PR #12 不可用）
+   - 候選 1：Cardo 基於最新 `main` 重做（他的意願，12/09–12/10）
+   - 候選 2：OneNok_HK 用 PR #12 裡 29 格結構完整的譯文當底稿自己補
+   - **未定**，這會影響 12/11 之後還剩多少時間做簡報
+10. **`execution_count` 要不要全部重跑**（目前 `outputs` 7 格、`execution_count` 9 格不同步）
 
 ---
 
@@ -973,6 +1036,8 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
 
 | 日期 | 改了什麼 | 依據 |
 | --- | --- | --- |
+| 2026-12-08 13:08 | **全檔收尾複查**：①待決事項 8→10 條（Colab／Extra 7／8／Cardo 20 分／`extra.rar` 全標結案；新增「英譯誰做」「要不要全部重跑」）②新增本更新紀錄表 ③C-1 交付檔現況改為實測（69 格、`source` 0 差異、`outputs` 7 格／`execution_count` 9 格不同）④C-3 揭露現況（A.1 37 列、A.2 10 列、A.3 8 列）⑤D-3 時間規劃重排到 12/13 ⑥F-1 槓桿排序重寫（只剩簡報、貢獻表、重跑）⑦F-2 標結案 ⑧E-0 表 Extra 4／5／6 由「無人（未實作）」改為兩人共筆 ⑨B-3 的「意外評級討論」由 ❌ 改 ✅ ⑩建立 `docs/teammate_messages/cardo/notes_for_cardo.md` | `pytest --collect-only`（146）、`tests/test_ui.py`（29）、dev↔submission 逐格比對、`git log` |
+| 2026-12-08 12:50 | **全檔複查並改寫過時段落**：①「尚未完成總表」由「補功能」改為「收尾」（重跑、同步、貢獻表、簡報）②B-4／B-5／B-6 由 ❌ 改 ✅ ③E-1 分數快照重算（extras 名目 57.5 → 封頂 50、baseline 30/30）④E-1b 改為「已封頂」⑤E-2 新增兩列風險（`execution_count` 不同步、PR #12 若被誤合）⑥E-3 移除已修好的 README／gap_audit ⑦我的與 Cardo 的待辦重寫 ⑧待決事項由 8 項縮為 3 項未決 ⑨新增 PR #12 的審查結論與 `notes_for_cardo.md` 連結 | `docs/teammate_messages/cardo/notes_for_cardo.md`、`git merge-tree`、三方逐格比對、`pytest -q` |
 | 2026-12-08 | **修好三個整合後錯誤**：①`rank` 被 6.2／6.7.1／6.8.3 的迴圈變數覆蓋成 int → 迴圈變數改名 `position`（`browse_by_filters`／`search_by_photo` 恢復）②`serve_paths()` 加入 `data/uploads`（`Add Photos` 預覽恢復），路徑集中到 `config.UPLOAD_DIR`；測試 5 → 6 個路徑、全套仍 **146 passed** | `src/gallery/config.py`、`src/gallery/ui.py`、`notebooks/gallery_dev.ipynb` |
 | 2026-12-07 | **Cardo 的 6.4／6.5／6.6（PR #9）整合完成**：`ui.py` 新增 `ExtraTab` 與 `extra_tabs` 參數（+13 行），notebook 新增 6.4／6.5／6.6 三節共 7 格、三個分頁 builder 收在 6.11.1，6.11 由 4 頁改 7 頁、Text Search 改綁 `engine.search`（300 張）；測試 144 → **146 passed**、`ruff` 全綠 | `src/gallery/ui.py`、`tests/test_ui.py`、`notebooks/gallery_dev.ipynb` |
 | 2026-12-06 | **A-4 由 ⚠️ 改為 ✅**：`ui.py` 新增 `PREVIEW_HINT`／`preview_of()`／`show_preview()`，Text Search 分頁下方加「放大檢視」面板並接上 `gallery.select()`；測試 17 → 21，全套 93 → 97 | `src/gallery/ui.py`、`tests/test_ui.py` |
