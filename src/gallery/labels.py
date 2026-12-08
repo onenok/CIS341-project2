@@ -6,12 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .config import ARTIFACT_DIR
-
-#: Written by the Decider batch (notebook 6.3); one parsed assessment per photo id.
-CACHE_FILE = "decider_results.json"
-#: The 50-photo manual sheet used to check the model; kept here for callers that want it.
-MANUAL_LABELS_FILE = "manual_labels_50.csv"
+from .config import DECIDER_CACHE
 
 _state: dict[str, Any] = {"path": None, "mtime": None, "assessments": {}}
 
@@ -19,10 +14,10 @@ _state: dict[str, Any] = {"path": None, "mtime": None, "assessments": {}}
 def _load() -> dict[str, dict[str, Any]]:
     """Return the cached assessment per photo id, re-reading only when the file changes.
 
-    A missing or unreadable cache is not an error: the artefacts are git-ignored, so a
-    fresh checkout has none, and every caller still gets an empty answer.
+    A missing or unreadable cache is not an error: a checkout that never ran the paid
+    Decider batch has none, and every caller still gets an empty answer.
     """
-    path = Path(ARTIFACT_DIR) / CACHE_FILE
+    path = Path(DECIDER_CACHE)
     try:
         mtime = path.stat().st_mtime
     except OSError:

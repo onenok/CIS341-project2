@@ -11,6 +11,7 @@ from typing import Sequence
 
 import gradio as gr
 
+from .config import MANUAL_LABELS
 from .decider import MANUAL_LABEL_VALUES, TAG_DEFINITIONS, normalize_manual_label
 
 METADATA_COLUMNS = ("photo_id", "relative_path")
@@ -262,10 +263,7 @@ def build_interface(csv_path: Path, image_root: Path) -> gr.Blocks:
 def main() -> None:
     """Launch the reviewer on localhost using the project CSV and photo folder."""
     project_root = Path(__file__).resolve().parents[2]
-    demo = build_interface(
-        project_root / "artifacts" / "manual_labels_50.csv",
-        project_root,
-    )
+    demo = build_interface(MANUAL_LABELS, project_root)
     demo.launch(
         server_name="127.0.0.1",
         inbrowser=True,

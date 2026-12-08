@@ -28,7 +28,7 @@
 | 至少兩次含新相片的搜尋 | notebook 6.2 輸出（前五名含 `wikimedia-*`） |
 | 10 個標籤＋是非問題＋邊界例子 | notebook 6.3 定義表 ＋ `src/gallery/decider.py` `TAG_DEFINITIONS` |
 | 機率轉標籤規則（0.70／0.30／uncertain） | notebook 6.3「回答轉換」表 |
-| 按 Photo ID 儲存與重用 | `artifacts/decider_results.json` ＋ `question_fingerprint()` 失效機制 |
+| 按 Photo ID 儲存與重用 | `data/annotations/decider_results.json` ＋ `question_fingerprint()` 失效機制 |
 | 多標籤／已檢查但無標籤的例子 | notebook 6.3.5 輸出各 10 張 |
 | 50 張人工標註＋對比表＋分歧分析 | notebook 6.3.4／6.3.4b ＋ `data/annotations/*.csv` |
 | 三級品質選項＋`Unrated` 規則 | notebook 6.3「品質尺度」表 |

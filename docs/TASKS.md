@@ -1,6 +1,6 @@
 # CIS341 Project 2 — 完整任務清單
 
-> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-08 13:08**（全檔逐段複查：待決事項、更新紀錄、C-1／C-3／D-3／F-1、E-0 的 6.4／5／6 一列；新增 `notes_for_cardo.md`）
+> 建立日期：2026-12-05 ｜ 最後更新：**2026-12-08 14:20**（方案 A：Decider 證據搬進 `data/annotations/`、路徑常數化、待決事項第 5 條結案）
 > 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
 >
 > **狀態標記說明**
@@ -46,7 +46,7 @@
 | # | 項目 | 分數影響 | 預估 | 依據 | 現況 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **整份 notebook 重跑一次**（restart kernel → Run All） | 交付檔的 `execution_count` 與輸出是否可信 | 1 h（含 CLIP 載入） | 規格 §Submission | ⏳ 開發檔已全部跑過（36 個 code cell 都有 `execution_count`），但交付檔有 1 格為 `null`、7 格 `outputs` 不同 → 交付前重跑一次最保險 |
-| 2 | **`python tools/sync_submission.py` 後複查 0 差異** | 同上 | 5 min | AGENTS.md 規則 4 | ⏳ 每次改完 notebook 都要重跑 |
+| 2 | **`python tools/sync_submission.py` 後自行逐格比對** | 同上 | 5 min | AGENTS.md 規則 4 | ⏳ 每次改完 notebook 都要重跑；注意該工具**只複製、不比對**，只印 `69 cells -> 69 cells`，不會告訴你有沒有差異 |
 | 3 | **A.1 繼續補列** | A.1 揭露風險（缺漏最多扣 25） | 隨時 | 規格 A.4 | 已 37 列（A.1-0 ～ A.1-36） |
 | 4 | **貢獻表三列**（notebook cell 0） | 簡報個人問答 12 分 | 0.5 h | 規格 §2 | ❌ 三列都要填，且要與 E-0 的 git 事實一致 |
 | 5 | **簡報**（12/14 B802 CBCC） | 20 分 | 2–3 h | 規格 §Presentation | ❌ 未開始 |
@@ -239,7 +239,7 @@ markdown），可當譯文底稿。判定方法：以 cell id 對齊 `ee5583c`�
   - 答案與標籤依 photo ID 儲存並重用
   - **一般搜尋結果與預覽要顯示已存的標籤**
   - 展示一張多標籤的照片、一張已檢查但無標籤的照片
-    - 儲存 ✅ — `artifacts/decider_results.json` 實測 **300 筆**，`schema_version: 1`
+    - 儲存 ✅ — `data/annotations/decider_results.json` 實測 **300 筆**，`schema_version: 1`（2026-12-08 從 `artifacts/` 搬入版控）
     - 讀取 API ✅ — `labels.py` 的 `tags()` / `has_labels()` / `uncertain_tags()`
     - **顯示 ✅ — `ui.py:format_results()` 的 caption 現為 `ID — similarity: 分數｜評級｜標籤`**（commit 待提交）
       - 新增 `describe_labels(photo_id) -> tuple[str, str] | None`，三種狀態刻意分開：
@@ -261,7 +261,7 @@ markdown），可當譯文底稿。判定方法：以 cell id 對齊 `ee5583c`�
   - 不看 Decider 答案，先自己標註 50 張提供的照片
   - 做人工 vs Decider 的比較表
   - 展示幾筆分歧並解釋每張照片看到什麼
-    - 現況 ✅ — `artifacts/manual_labels_50.csv`（51 列 × 12 欄，**550/550 格已填**）
+    - 現況 ✅ — `data/annotations/manual_labels_50.csv`（50 列 × 12 欄，**500/500 個標籤格已填**；2026-12-08 從 `artifacts/` 搬入版控）
     - 現況 ✅ — `tag_comparison_50.csv`（501 列 = 50 張 × 10 標籤 + 表頭）、`tag_agreement_50.csv`（10 個標籤的一致率）
     - 現況 ✅ — `tag_disagreements_50.csv` **只剩 1 筆**分歧；`data/annotations/tag_disagreement_notes.csv`（1 筆說明已填）、`tag_uncertain_notes.csv`（3 筆已填）
     - 註：A.1-16 揭露列已自行作廢早期的「22 列／一致率 0.9511」等數字，理由是複現不出來 → 以現行 CSV 為準
@@ -537,11 +537,12 @@ if not os.environ.get("HF_HUB_OFFLINE"):
 ### C-1. 交付檔與 notebook 衛生
 
 - 改 `notebooks/gallery_dev.ipynb`，再跑 `python tools/sync_submission.py` 產生交付檔（**不可手改 `submission/`**）
-  - 現況（2026-12-08 實測）✅ 兩份都是 **69 格 / 36 code / source 完全相同**
-  - ⚠️ 但 `outputs` 有 **7 格**不同（cell 9／13／15／17／23／52／64）、`execution_count` 有 **9 格**不同（52／54–57／59／61／63／64），因為兩份被分別跑過 → 交付前必須 restart kernel → Run All → 再同步一次
+  - 現況（2026-12-08 14:2x 同步後實測）✅ 兩份都是 **69 格 / 36 code**，且 `source`／`outputs`／`execution_count` **三項全部 0 差異**
+  - 之前 `outputs` 有 7 格、`execution_count` 有 9 格不同（兩份被分別跑過）；跑一次 `sync_submission.py` 後已統一為 dev 版
+  - 繳交前仍建議 restart kernel → Run All → 再同步一次，確保輸出對應最終版程式碼
 - notebook 必須**執行並保存輸出**
-  - 現況（2026-12-08 實測）開發檔 36 個 code cell **全部有** `execution_count`、共 **109 個輸出**；交付檔 1 格（cell 64）為 `null`
-  - 交付前檢查：`.\.venv\Scripts\python.exe tools\sync_submission.py` 應印 0 差異；再逐格比 `execution_count` 是否連續
+  - 現況（2026-12-08 實測）開發檔 36 個 code cell **全部有** `execution_count`（**0 格 `null`**）、共 **109 個輸出**；交付檔同步後同樣 0 格 `null`
+  - 交付前檢查：`.\.venv\Scripts\python.exe tools\sync_submission.py`（該工具**只複製、不比對**，成功只印 `69 cells -> 69 cells`）；要確認差異必須自己用 Python 逐格比 `source`／`outputs`／`execution_count`
 - 貢獻表放在 notebook **最上方**（規格 §2）
   - 現況 ❌ — cell 0 的三列表仍未填（2026-12-08 複查）
 - 說明文字放在相關結果旁邊，截圖放在介面程式碼旁邊
@@ -712,10 +713,8 @@ extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**�
    - 已進版控的替代證據只有 `data/annotations/` 底下那幾份 CSV
    - → **講師 clone 下來看不到標籤與評分的原始資料**，除非另附或從 Drive 取得
    - 這會連帶讓 B-2／B-3 的「answers saved by photo ID and reused」這一列失去可查核的證據
-7. **`execution_count` 與輸出是否為實跑** — ⚠️ **新風險**
-   - 2026-12-08 實測：`submission/` 與 `notebooks/` 的 `source` 完全相同（69 格、36 code），但 `outputs` 有 7 格、`execution_count` 有 9 格不同
-     （cell 9／13／15／17／23／52／54–57／59／61／63／64），因為兩份各自被跑過
-   - 交付前必須：restart kernel → Run All → `sync_submission.py` → 確認兩份 0 差異
+7. **`execution_count` 與輸出是否為實跑** — ⚠️ 已於 2026-12-08 14:2x 同步（三項 0 差異），但「是否為最終版程式碼的實跑」仍未驗證
+   - 交付前必須：restart kernel → Run All → `sync_submission.py` → 自行逐格比對（工具只複製、不比對）
 8. **PR #12 的英譯若被誤合** — ⚠️ 已擋下
    - 它會刪掉 Step 1／2／3／6 的「必要事項」清單與附錄 A 的填寫規則
    - 已在 [docs/teammate_messages/cardo/notes_for_cardo.md](teammate_messages/cardo/notes_for_cardo.md) 寫明不可覆蓋的區塊
@@ -931,7 +930,7 @@ extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**�
   - [X] A.1-35／A.1-36 揭露列
 - 收尾（**目前唯一還沒做的就是這一段**）
   - [ ] **整份 notebook restart kernel → Run All**，確認 6.11 七個分頁、`Add Photos` 可預覽、Step 5 數字不變
-  - [ ] 跑完 `python tools/sync_submission.py`，確認 dev ↔ submission 0 差異
+  - [ ] 跑完 `python tools/sync_submission.py`，自行逐格比對 dev ↔ submission（該工具只複製、不比對，不會印差異）
   - [ ] 填貢獻表自己那一列（要與 E-0 的 git 事實一致）
   - [X] 維護 A.1 揭露列（現已 37 列，A.1-0 ～ A.1-36）
   - [ ] 確認 `extra.rar` 與來源清單可被講師存取（用無痕視窗點一次）
@@ -1020,7 +1019,11 @@ extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**�
 2. ~~你本人要不要做 Extra 7（Voice，5 分）~~ → ✅ **已完成（2026-12-05）**
 3. ~~你本人要不要做 Extra 8（Video，10 分）~~ → ✅ **已完成**（PySceneDetect 抽幀＋混合排序，10 分級）
 4. ~~A.2「mixed photo and video」是否為全體 extras 前置~~ → ✅ **已非風險**（Extra 8 做完）
-5. Extra 2／3 的證據檔案是否要從 `artifacts/`（不進版控）搬到 `data/annotations/`，或改由 notebook 從 Drive 下載
+5. ~~Extra 2／3 的證據檔案是否要從 `artifacts/`（不進版控）搬到 `data/annotations/`~~ → ✅ **結案：2026-12-08 採方案 A（搬進 `data/annotations/`）**
+   - 搬了 `decider_results.json`（999,626 B）與 `manual_labels_50.csv`（4,254 B），hash 與原檔相同
+   - `src/gallery/config.py` 新增 `DECIDER_CACHE`／`MANUAL_LABELS` 兩個常數，`labels.py`／`manual_label_review.py`／`disagreement_review.py` 都改讀常數
+   - notebook 改 6 格（24 markdown、25、28、30、32、36）＋ cell 25 的舊輸出字串
+   - 理由：乾淨 clone 原本會在 cell 30（6.3.3）因 500 格空白 `raise RuntimeError`，整份 6.3 之後都不執行
 6. 貢獻表三列要照 git 寫還是照分工文件寫（E-0）
 7. ~~Cardo 的 20 分實際狀況~~ → ✅ **已結案**（PR #9 整合完成，2026-12-07）
 8. ~~`extra.rar` 分享連結是否可被講師開啟~~ → 已驗證可公開存取；剩「無痕視窗自己點一次」的保險動作
@@ -1036,6 +1039,7 @@ extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**�
 
 | 日期 | 改了什麼 | 依據 |
 | --- | --- | --- |
+| 2026-12-08 14:20 | **方案 A：Decider 證據搬進版控**：`decider_results.json`（999,626 B）與 `manual_labels_50.csv`（4,254 B）由 `artifacts/` 搬到 `data/annotations/`；`config.py` 加 `DECIDER_CACHE`／`MANUAL_LABELS`；`labels.py`／`manual_label_review.py`／`disagreement_review.py`／`tests/test_ui.py` 改讀常數；notebook 6 格＋cell 25 舊輸出一併改；README／TASKS／gap_audit／limitations_observations／notes_for_cardo 的路徑同步。順手修掉「`sync_submission.py` 會印 0 差異」的錯誤敘述（該工具只複製、不比對） | `pytest -q`（146 passed, 5 subtests）、`ruff check src tests`、`sync_submission.py`（69→69）、快取 300 筆、人工標籤 500/500 |
 | 2026-12-08 13:08 | **全檔收尾複查**：①待決事項 8→10 條（Colab／Extra 7／8／Cardo 20 分／`extra.rar` 全標結案；新增「英譯誰做」「要不要全部重跑」）②新增本更新紀錄表 ③C-1 交付檔現況改為實測（69 格、`source` 0 差異、`outputs` 7 格／`execution_count` 9 格不同）④C-3 揭露現況（A.1 37 列、A.2 10 列、A.3 8 列）⑤D-3 時間規劃重排到 12/13 ⑥F-1 槓桿排序重寫（只剩簡報、貢獻表、重跑）⑦F-2 標結案 ⑧E-0 表 Extra 4／5／6 由「無人（未實作）」改為兩人共筆 ⑨B-3 的「意外評級討論」由 ❌ 改 ✅ ⑩建立 `docs/teammate_messages/cardo/notes_for_cardo.md` | `pytest --collect-only`（146）、`tests/test_ui.py`（29）、dev↔submission 逐格比對、`git log` |
 | 2026-12-08 12:50 | **全檔複查並改寫過時段落**：①「尚未完成總表」由「補功能」改為「收尾」（重跑、同步、貢獻表、簡報）②B-4／B-5／B-6 由 ❌ 改 ✅ ③E-1 分數快照重算（extras 名目 57.5 → 封頂 50、baseline 30/30）④E-1b 改為「已封頂」⑤E-2 新增兩列風險（`execution_count` 不同步、PR #12 若被誤合）⑥E-3 移除已修好的 README／gap_audit ⑦我的與 Cardo 的待辦重寫 ⑧待決事項由 8 項縮為 3 項未決 ⑨新增 PR #12 的審查結論與 `notes_for_cardo.md` 連結 | `docs/teammate_messages/cardo/notes_for_cardo.md`、`git merge-tree`、三方逐格比對、`pytest -q` |
 | 2026-12-08 | **修好三個整合後錯誤**：①`rank` 被 6.2／6.7.1／6.8.3 的迴圈變數覆蓋成 int → 迴圈變數改名 `position`（`browse_by_filters`／`search_by_photo` 恢復）②`serve_paths()` 加入 `data/uploads`（`Add Photos` 預覽恢復），路徑集中到 `config.UPLOAD_DIR`；測試 5 → 6 個路徑、全套仍 **146 passed** | `src/gallery/config.py`、`src/gallery/ui.py`、`notebooks/gallery_dev.ipynb` |

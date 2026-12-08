@@ -30,8 +30,10 @@ data/uploads/
 # in sources.csv and the 31 sampled thumbnails (data/video_frames/) are committed.
 data/videos/*.mp4
 
-# --- Generated artefacts (embeddings, saved model answers, caches) ---
-# Rebuild with the notebook; paid Decider answers should be backed up to Drive.
+# --- Generated artefacts (embeddings, model weights, redrawable figures) ---
+# Rebuild with the notebook. The Decider answers and the manual label sheet are the
+# evidence for 6.3 and are not rebuildable without an API key, so they live under
+# data/annotations/ and are versioned.
 artifacts/*
 !artifacts/.gitkeep
 dist/

@@ -11,6 +11,7 @@ from threading import RLock
 
 import gradio as gr
 
+from .config import MANUAL_LABELS
 from .decider import MANUAL_LABEL_VALUES, TAG_DEFINITIONS
 from .manual_label_review import LABEL_CHOICES, LABEL_COLUMNS, ManualLabelStore
 
@@ -545,7 +546,7 @@ def main() -> None:
     artifacts = project_root / "artifacts"
     demo = build_interface(
         artifacts / "tag_disagreements_50.csv",
-        artifacts / "manual_labels_50.csv",
+        MANUAL_LABELS,
         # Notes live under data/ so the hand-written explanations are versioned: the
         # artefacts folder is git-ignored and a fresh clone would lose them.
         project_root / "data" / "annotations" / "tag_disagreement_notes.csv",

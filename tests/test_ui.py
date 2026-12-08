@@ -110,7 +110,7 @@ class DescribeLabelsTests(unittest.TestCase):
         """When the cache is present every answer carries both halves of the caption."""
         cached = sorted(labels.photo_ids())
         if not cached:
-            self.skipTest("artifacts/decider_results.json 不存在（fresh checkout）")
+            self.skipTest("data/annotations/decider_results.json 不存在（fresh checkout）")
         for photo_id in cached[:20]:
             found = describe_labels(photo_id)
             self.assertIsNotNone(found)

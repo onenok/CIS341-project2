@@ -90,7 +90,7 @@ git checkout -B cardo/main_format origin/main
   .\.venv\Scripts\python.exe tools\sync_submission.py
   ```
 
-  跑完應該印「0 差異」。若印出有差異，代表你只改了一邊。
+  跑完只會印 `gallery_dev.ipynb (69 cells -> 69 cells) -> submission\...`。**這支工具只複製、不比對**，印出這行不代表兩份一致；要驗證得自己用 Python 逐格比 `source`／`outputs`／`execution_count`。
 - ❌ `artifacts/`（索引、Decider 存檔、圖）—— 已在 `.gitignore`，不要 `git add -f`。
 
 `git add` 請用明確路徑，不要 `git add -A`：
@@ -112,11 +112,12 @@ git add -- notebooks/gallery_dev.ipynb submission/CIS341_Group06_Project_Gallery
 
 你機器是 RTX 5060，如果 `torch.cuda.is_available()` 是 `False`，先看 `pyproject.toml` 的規則：**不要**把 torch 改成 CUDA 版，改 notebook cell 0.2 的常數就好（`AGENTS.md` 規則 3 有對照表）。
 
-### 4.2 現在 dev 和 submission 的輸出不同步
+### 4.2 dev 和 submission 的輸出已同步（2026-12-08 14:2x）
 
-兩份的 `source` 完全相同（69 格、36 code），但 `outputs` 有 **7 格**不同（cell 9／13／15／17／23／52／64）、`execution_count` 有 **9 格**不同，因為兩份被分別跑過。
+兩份現在 `source`／`outputs`／`execution_count` **三項全部 0 差異**（69 格、36 code）。
+（先前曾有 `outputs` 7 格、`execution_count` 9 格不同，跑一次 `sync_submission.py` 已統一。）
 
-**你動任何一格之前**，先跑一次 `sync_submission.py`，讓兩邊回到同一個起點；否則你的 PR 會混進一堆跟你無關的輸出差異，review 時看不出你真正改了什麼。
+**你動任何一格之前**，仍先跑一次 `sync_submission.py` 確認起點一致；否則你的 PR 會混進一堆跟你無關的輸出差異，review 時看不出你真正改了什麼。
 
 ---
 
@@ -125,7 +126,7 @@ git add -- notebooks/gallery_dev.ipynb submission/CIS341_Group06_Project_Gallery
 - [ ] `git fetch origin` 之後 `git log --oneline origin/main..HEAD` 只有你自己的 commit
 - [ ] `pytest -q` 是 146 passed（你新增測試的話數字會更多，不能更少）
 - [ ] `ruff check src tests` 全部通過（E501 是 100 字元）
-- [ ] `python tools/sync_submission.py` 印出 0 差異
+- [ ] `python tools/sync_submission.py` 跑過，且你自行確認 dev 與 submission 逐格相同（工具只印 cell 數，不比對內容）
 - [ ] 整份 notebook 搜 `Install dependencies`、`Detect GPU`、`Stable`，**都還在**
 - [ ] 附錄 A 三張表的列數還是 37／10／8（或更多，不能更少）
 - [ ] `git status` 只有 `notebooks/` 和 `submission/` 兩個檔（加上你新寫的 `docs/`）

@@ -10,7 +10,7 @@
 | 分歧清單 | `artifacts/tag_disagreements_50.csv`，**1 列 / 1 張**（`19031635`／器物／設備，0.239） |
 | 一致率 | `artifacts/tag_agreement_50.csv`，合計 **446/447 = 0.9978** |
 | 不計入分母 | 53 格（人工不確定 20 ＋ 模型不確定 39，扣除重疊） |
-| 人工標籤 | `artifacts/manual_labels_50.csv`（500 格：`n` 347 / `y` 133 / `u` 20） |
+| 人工標籤 | `data/annotations/manual_labels_50.csv`（500 格：`n` 347 / `y` 133 / `u` 20） |
 | 模型 | `perplexity/pplx-decider-v1.2` |
 | 判定門檻 | `TAG_YES_THRESHOLD = 0.70`、`TAG_NO_THRESHOLD = 0.30`，中間為 `uncertain` |
 | 定義 fingerprint | 舊 `392fa86e…` → 現 `ebc97681…`（A+B 修訂後，300 筆快取全部失效並重送） |

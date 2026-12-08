@@ -41,17 +41,18 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  
 然後開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，**從第一格依序執行到 5.x**。
 Step 4 會啟動 Gradio 並印出一個本機網址（預設 `http://127.0.0.1:7860`），點開即可操作介面。
 
-### 3. 跑 Extras（6.x，需要另外兩份資料）
+### 3. 跑 Extras（6.x，需要另外一份資料）
 
-6.x 需要 250 張額外相片與已存的 Decider 結果，兩者都不在版控內：
+6.x 需要 250 張額外相片；Decider 答案與人工標註**已在版控內**，不需要另外下載：
 
 | 資料 | 大小 | 取得方式 | 放到 |
 | --- | --- | --- | --- |
 | `extra.rar`（250 張相片） | 1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view) | 解壓到 `data/extra/` |
-| `artifacts/`（Decider 結果、標註、索引） | 3.3 MB | 同上 Drive 或向組員索取 | 整個放到 `artifacts/` |
+| Decider 答案＋人工標籤 | 0.96 MB | **已在 repo 內**（`data/annotations/`） | — |
+| `artifacts/index_300`（300 張索引） | 0.62 MB | 重跑 6.2 自動建立，或向組員索取 | 整個放到 `artifacts/` |
 
 放好後從 6.1 繼續執行。**不需要 OpenRouter 金鑰**：6.3 會優先讀
-`artifacts/decider_results.json` 快取，只有快取不存在的相片才會真的呼叫 API
+`data/annotations/decider_results.json` 快取，只有快取不存在的相片才會真的呼叫 API
 （那一格預設 `RUN_DECIDER_SAMPLE = False`，不會外連）。
 
 ### 4. 驗證
@@ -109,9 +110,9 @@ project2/
 │   ├── videos/                            8 段 Pexels 短片（MP4 不進版控）
 │   ├── video_frames/                      31 張代表幀＋frames.json（進版控，1.30 MB）
 │   ├── voice/                             4 段語音對照錄音（進版控）
-│   ├── annotations/                       人工標記與品質判斷 CSV（進版控）
+│   ├── annotations/                       人工標記、品質判斷、Decider 答案快取（進版控，6.3 的證據）
 │   └── uploads/                           Add Photos 的上傳落地處（不進版控）
-├── artifacts/                             嵌入矩陣、Decider 答案（不進版控）
+├── artifacts/                             嵌入矩陣、模型權重、可重建的圖表（不進版控）
 ├── assets/screenshots/                    notebook 與簡報用的截圖
 └── requirements/                          課程規格（md / pdf / 示意圖）
 ```
@@ -127,7 +128,7 @@ Git **只追蹤檔案，不追蹤資料夾**，所以空資料夾無法 commit�
 | --- | --- |
 | `data/photos/.gitkeep` | 相片可由 `data/sample.zip` 重建，1.29 MB 不值得進版控 |
 | `data/extra/.gitkeep` | 自選加分相片同樣不進版控，依規格改用 Drive 分享 |
-| `artifacts/.gitkeep` | 嵌入矩陣、Decider 答案屬產出物，重跑 notebook 即可再生 |
+| `artifacts/.gitkeep` | 嵌入矩陣、模型權重、可重建的圖表屬產出物，重跑 notebook 即可再生 |
 | `assets/screenshots/.gitkeep` | 只為先建好資料夾給 Step 5 的截圖放，內容之後才補 |
 
 配合 `.gitignore` 的寫法（以相片為例）：
@@ -266,7 +267,7 @@ numpy           2.5.5
 .\.venv\Scripts\python.exe -m gallery.manual_label_review
 ```
 
-介面一次顯示一張圖片與 10 個標籤；每次選取會立即寫回 `artifacts/manual_labels_50.csv`，儲存值為 `y`／`n`／`u`。按「下一張未完成」會依 CSV 順序尋找未完成圖片並循環；「未標記」可清除誤選。此工具只綁定本機，不會呼叫 OpenRouter。
+介面一次顯示一張圖片與 10 個標籤；每次選取會立即寫回 `data/annotations/manual_labels_50.csv`，儲存值為 `y`／`n`／`u`。按「下一張未完成」會依 CSV 順序尋找未完成圖片並循環；「未標記」可清除誤選。此工具只綁定本機，不會呼叫 OpenRouter。
 
 ### 6.3.4 分歧說明填寫
 
@@ -274,9 +275,9 @@ numpy           2.5.5
 .\.venv\Scripts\python.exe -m gallery.disagreement_review
 ```
 
-介面一次顯示一列「人工 vs 模型」分歧（圖片置中，下方是標籤題目、判定標準與兩個判定結果，再下面是說明輸入框）。說明以 `(photo_id, tag)` 為鍵，立即寫回 `artifacts/tag_disagreement_notes.csv`，同一張相片的多個標籤互不覆蓋。說明留空的列視為未完成，「儲存並下一張」會循環到下一列未填的列。
+介面一次顯示一列「人工 vs 模型」分歧（圖片置中，下方是標籤題目、判定標準與兩個判定結果，再下面是說明輸入框）。說明以 `(photo_id, tag)` 為鍵，立即寫回 `data/annotations/tag_disagreement_notes.csv`，同一張相片的多個標籤互不覆蓋。說明留空的列視為未完成，「儲存並下一張」會循環到下一列未填的列。
 
-若重新看圖後承認原本標錯，在頁面下方展開「✏️ 修正這張的人工標籤」，即可當場改該相片的 10 個標籤並立即寫回 `artifacts/manual_labels_50.csv`；面板會即時顯示「目前人工與模型是否一致」。改完重跑 notebook 的 6.3.4，變成一致的列會自動從分歧清單消失；按「🔄 重新載入 CSV」可不必重啟工具就重新讀取。標籤是人工判定的依據，重跑 6.3.4／6.3.5 不會呼叫 OpenRouter，也不會使 Decider 快取失效。此工具只讀取 6.3.4 產生的 `tag_disagreements_50.csv`，不會呼叫 OpenRouter；重跑 6.3.4 只會覆寫分歧清單，不會動到已填的說明。
+若重新看圖後承認原本標錯，在頁面下方展開「✏️ 修正這張的人工標籤」，即可當場改該相片的 10 個標籤並立即寫回 `data/annotations/manual_labels_50.csv`；面板會即時顯示「目前人工與模型是否一致」。改完重跑 notebook 的 6.3.4，變成一致的列會自動從分歧清單消失；按「🔄 重新載入 CSV」可不必重啟工具就重新讀取。標籤是人工判定的依據，重跑 6.3.4／6.3.5 不會呼叫 OpenRouter，也不會使 Decider 快取失效。此工具只讀取 6.3.4 產生的 `tag_disagreements_50.csv`，不會呼叫 OpenRouter；重跑 6.3.4 只會覆寫分歧清單，不會動到已填的說明。
 
 ### 6.3.7 品質評級逐張審核
 

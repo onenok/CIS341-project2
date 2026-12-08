@@ -27,6 +27,13 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 #: Hand-made verdicts on the stored quality ratings; under data/ so they are versioned.
 QUALITY_MARKS = DATA_DIR / "annotations" / "quality_marks.csv"
 
+#: Stored Decider answers and the hand-made 50-photo label sheet. They are the evidence
+#: for 6.3, not rebuildable output — re-running the notebook without an API key cannot
+#: recreate them, and 6.3.3 refuses to run until the label sheet is complete. Keeping
+#: them under data/ (like QUALITY_MARKS) makes a fresh clone able to pass that gate.
+DECIDER_CACHE = DATA_DIR / "annotations" / "decider_results.json"
+MANUAL_LABELS = DATA_DIR / "annotations" / "manual_labels_50.csv"
+
 ASR_MODEL_DIR = ARTIFACT_DIR / "whisper"
 
 CLIP_MODEL_NAME = "ViT-B/32"
