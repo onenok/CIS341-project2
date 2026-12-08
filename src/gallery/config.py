@@ -21,6 +21,9 @@ VIDEO_SUFFIXES = {".mp4"}
 #: Source clips for the video extra; the MP4s are git-ignored, their sources.csv is not.
 VIDEO_DIR = DATA_DIR / "videos"
 
+#: Photos added through the Add Photos tab; git-ignored because they are new embeddings.
+UPLOAD_DIR = DATA_DIR / "uploads"
+
 #: Hand-made verdicts on the stored quality ratings; under data/ so they are versioned.
 QUALITY_MARKS = DATA_DIR / "annotations" / "quality_marks.csv"
 

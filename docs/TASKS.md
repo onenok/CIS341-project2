@@ -973,6 +973,8 @@ extras 上限 50，現有 31.0 → **還差 19.0 分**。已承諾但未動的�
 
 | 日期 | 改了什麼 | 依據 |
 | --- | --- | --- |
+| 2026-12-08 | **修好三個整合後錯誤**：①`rank` 被 6.2／6.7.1／6.8.3 的迴圈變數覆蓋成 int → 迴圈變數改名 `position`（`browse_by_filters`／`search_by_photo` 恢復）②`serve_paths()` 加入 `data/uploads`（`Add Photos` 預覽恢復），路徑集中到 `config.UPLOAD_DIR`；測試 5 → 6 個路徑、全套仍 **146 passed** | `src/gallery/config.py`、`src/gallery/ui.py`、`notebooks/gallery_dev.ipynb` |
+| 2026-12-07 | **Cardo 的 6.4／6.5／6.6（PR #9）整合完成**：`ui.py` 新增 `ExtraTab` 與 `extra_tabs` 參數（+13 行），notebook 新增 5 格（6.4.1／6.4.2／6.6／6.4.3 三個 builder），6.11 由 4 頁改 7 頁、Text Search 改綁 `engine.search`（300 張）；測試 144 → **146 passed**、`ruff` 全綠 | `src/gallery/ui.py`、`tests/test_ui.py`、`notebooks/gallery_dev.ipynb` |
 | 2026-12-06 | **A-4 由 ⚠️ 改為 ✅**：`ui.py` 新增 `PREVIEW_HINT`／`preview_of()`／`show_preview()`，Text Search 分頁下方加「放大檢視」面板並接上 `gallery.select()`；測試 17 → 21，全套 93 → 97 | `src/gallery/ui.py`、`tests/test_ui.py` |
 | 2026-12-06 | **E-1 baseline 29.5 → 30.0**（Step 4 4.5 → 5.0）；「尚未完成總表」自己的清單由 4 項縮為 3 項 | 上列 |
 | 2026-12-06 | **C-3 揭露現況**：A.1 由 28 列改為 **29 列**（A.1-28 放大預覽面板） | notebook index 51 |

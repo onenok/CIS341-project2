@@ -23,6 +23,9 @@ data/extra/*
 !data/extra/.gitkeep
 !data/extra/sources.csv
 
+# Uploads made through the Add Photos tab (6.5): 300-index additions are local only.
+data/uploads/
+
 # Source clips for the video extra: 75 MB of MP4s, but the Pexels URLs are versioned
 # in sources.csv and the 31 sampled thumbnails (data/video_frames/) are committed.
 data/videos/*.mp4

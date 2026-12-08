@@ -22,7 +22,7 @@ import gradio as gr
 
 from . import labels, voice
 from .albums import Album, find_album, rename_album
-from .config import ARTIFACT_DIR, EXTRA_DIR, PHOTO_DIR, VIDEO_DIR
+from .config import ARTIFACT_DIR, EXTRA_DIR, PHOTO_DIR, UPLOAD_DIR, VIDEO_DIR
 from .duplicates import DEFAULT_THRESHOLD, DuplicateGroup
 from .search import Hit
 from .video import FRAME_DIR
@@ -33,6 +33,8 @@ SearchFn = Callable[[str, int], Sequence[tuple[Path, float]]]
 MixedSearchFn = Callable[[str, int], Sequence[Hit]]
 #: ``photo_id -> (rating text, tag summary)``; ``None`` means the photo was never rated.
 LabelLookup = Callable[[str], "tuple[str, str] | None"]
+#: ``(tab label, builder)``; the builder fills a tab that already exists.
+ExtraTab = tuple[str, Callable[[], None]]
 
 EMPTY_QUERY_MESSAGE = "請輸入描述再按 Search；空白查詢會清除結果。"
 MIXED_HINT = "點選任一縮圖，這裡會顯示放大圖或匹配幀；影片結果會在下方載入來源片段。"
@@ -65,16 +67,23 @@ def serve_paths() -> list[str]:
 
     The list has to cover every folder whose files can end up in a widget: the
     photo folders, the artefact folder (album covers), the clip folder (the video
-    player) and :data:`gallery.video.FRAME_DIR` (the thumbnails of video hits).
-    Missing one only fails when a query happens to hit that folder, which is why
-    it looks like "some queries work, some do not".
+    player), :data:`gallery.video.FRAME_DIR` (the thumbnails of video hits) and
+    :data:`gallery.config.UPLOAD_DIR` (the previews of photos just added through
+    the Add Photos tab). Missing one only fails when a query happens to hit that
+    folder, which is why it looks like "some queries work, some do not".
+
+    ``allowed_paths`` takes folders, not globs, so each folder is listed by name.
+    ``UPLOAD_DIR`` does not exist until the first upload, and Gradio warns about a
+    missing entry, so it is created here.
     """
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     return [
         str(PHOTO_DIR),
         str(EXTRA_DIR),
         str(ARTIFACT_DIR),
         str(VIDEO_DIR),
         str(FRAME_DIR),
+        str(UPLOAD_DIR),
     ]
 
 
@@ -319,6 +328,7 @@ def build_interface(
     threshold: float = DEFAULT_THRESHOLD,
     voice_search: bool = False,
     mixed_search: MixedSearchFn | None = None,
+    extra_tabs: Sequence[ExtraTab] = (),
 ) -> gr.Blocks:
     """Build the tabbed interface, adding the extras that were supplied.
 
@@ -338,6 +348,11 @@ def build_interface(
     ``mixed_search`` switches the Text Search tab to the single ranking of photos and
     video frames, and adds a player under the enlarged view so a frame result can be
     checked against its clip at the displayed timestamp.
+
+    ``extra_tabs`` adds tabs this module knows nothing about. Each entry is a label and
+    a builder, and the builder is called inside ``with gr.Tab(label)`` so it must fill
+    the tab rather than open its own ``gr.Blocks``. That keeps the notebook's extra
+    tabs in the notebook while still leaving one Gradio app for the whole interface.
     """
     def run(query: str) -> tuple[list[tuple[str, str]], str]:
         if not query or not query.strip():
@@ -530,5 +545,9 @@ def build_interface(
                     columns=2,
                     allow_preview=False,
                 )
+
+        for label, build_tab in extra_tabs:
+            with gr.Tab(label):
+                build_tab()
 
     return demo

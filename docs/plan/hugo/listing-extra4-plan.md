@@ -207,7 +207,7 @@ def build_interface(..., listing: ListingSource | None = None) -> gr.Blocks: ...
 | 標籤分佈同樣偏斜 | `plants` 124、`structures` 112、`text_symbols` 95，而 `food_drink` 只有 15、`animals` 27 | 示範挑「大標籤 ∩ 低評級」這種小交集，畫面才有明顯差異 |
 | Gradio 版本的 `Dropdown` 參數差異 | 目前 gradio 5.50.0；`choices` 傳 `list[str]` 即可，不需要 tuple | 只用已在本專案其它分頁出現過的元件與參數 |
 | 動到 `format_results` 會破壞 17 個測試 | 字串一旦改動，A.1 與截圖全部要重做 | 只抽函式、不改格式字串；測試先跑再改 |
-| 歸屬誠實 | Extra 4 原分派給組員 3 | 若由組長代做，A.1 記在組長名下並寫明「agent 代為實作、我驗證」；A.3 不得記成 Cardo 做的 |
+| 歸屬誠實 | Extra 4 原分派給組員 3 | 若由我代做，A.1 記在我名下並寫明「agent 代為實作、我驗證」；A.3 不得記成 Cardo 做的 |
 
 ## 檔案清單
 
@@ -238,5 +238,5 @@ def build_interface(..., listing: ListingSource | None = None) -> gr.Blocks: ...
 
 ## 待確認
 
-這個 Extra 在分工裡屬於組員 3。要由我（組長）代做，或只把這份計劃交給他實作？
+這個 Extra 在分工裡屬於組員 3。要由我代做，或只把這份計劃交給他實作？
 兩種走法的揭露寫法不同，先確定再動工。

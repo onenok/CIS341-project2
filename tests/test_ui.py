@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import gradio as gr
 import numpy as np
 
 from gallery import labels
@@ -246,12 +247,56 @@ class BuildInterfaceTests(unittest.TestCase):
     def test_serve_paths_covers_every_folder_the_ui_returns(self) -> None:
         """Every folder the UI can return sits outside notebooks/."""
         paths = serve_paths()
-        self.assertEqual(len(paths), 5)
+        self.assertEqual(len(paths), 6)
         for path in paths:
             self.assertTrue(Path(path).is_dir(), path)
         joined = " ".join(paths)
         self.assertIn("extra", joined)
         self.assertIn("video_frames", joined)
+        self.assertIn("uploads", joined)
+
+
+class ExtraTabsTests(unittest.TestCase):
+    """The notebook's own extras join the same app instead of opening a second one."""
+
+    def test_each_builder_fills_its_named_tab(self) -> None:
+        """The label becomes a tab and the builder's widgets land inside it."""
+        built: list[str] = []
+
+        def browse() -> None:
+            built.append("browse")
+            gr.Markdown("browse body")
+
+        def upload() -> None:
+            built.append("upload")
+            gr.File(label="上傳相片")
+
+        demo = build_interface(
+            lambda query, k: [],
+            k=3,
+            extra_tabs=[("Browse by tag", browse), ("Add Photos", upload)],
+        )
+
+        self.assertEqual(built, ["browse", "upload"])
+        labels = [getattr(block, "label", None) for block in demo.blocks.values()]
+        self.assertIn("上傳相片", labels)
+        tabs = [
+            block.label
+            for block in demo.blocks.values()
+            if isinstance(block, gr.Tab)
+        ]
+        self.assertIn("Browse by tag", tabs)
+        self.assertIn("Add Photos", tabs)
+
+    def test_no_extra_tabs_adds_no_tabs(self) -> None:
+        """Leaving the argument out keeps the interface at the tabs the flags select."""
+        plain = build_interface(lambda query, k: [], k=3)
+        tabs = [
+            block.label
+            for block in plain.blocks.values()
+            if isinstance(block, gr.Tab)
+        ]
+        self.assertEqual(tabs, ["Text Search"])
 
 
 class MixedResultsTests(unittest.TestCase):
