@@ -29,8 +29,9 @@
 - **禁止事項**：
   - 嚴禁改為 CUDA 版。
   - 嚴禁加上 `+cu126` 之類的 local version。
-- 理由：評分者會在 Colab（已有自己的 CUDA torch）與沒有 GPU 的機器上執行；
-  `pyproject.toml` 一旦綁定 CUDA wheel，那些環境將被迫下載 2.6 GB，且可能安裝失敗。
+- 理由：評分者會在沒有 GPU 的機器上執行；`pyproject.toml` 一旦綁定 CUDA wheel，
+  那些環境將被迫下載 2.6 GB，且可能安裝失敗。本專案**不支援 Google Colab**
+  （Colab 的 Python 比 3.12 新，`pip install -e .` 會被 `requires-python` 拒絕）。
 
 ### 3. 若發現 torch 與本機環境／配置不相容，改 notebook 的 cell 0.2
 
@@ -44,7 +45,7 @@
 | 機器有 NVIDIA GPU，但 `torch.version.cuda is None`（裝到 CPU wheel） | 把 `CUDA_TORCH` / `CUDA_TORCHVISION` 換成與該機器驅動相符的 CUDA 版本，並在註解寫明理由 |
 | 裝了 CUDA 版但 `torch.cuda.is_available()` 為 False（驅動太舊） | 降級 `CUDA_*` 常數到較舊的 CUDA 索引（例如 cu121、cu118） |
 | 沒有 NVIDIA GPU（AMD／Intel 內顯、Mac） | `DEVICE` 保持 `cpu`；**不要**嘗試裝 CUDA 版 |
-| 在 Colab 上跑 | Colab 已附 CUDA 版 torch，直接沿用，不要 `pip install torch` |
+| 在 Colab 上跑 | **不支援**。Colab 的 Python 比 3.12 新，`pip install -e .` 會被拒絕；不要為了 Colab 改動 notebook 的 torch 區塊 |
 | `torch` 與 `torchvision` 版本不匹配（`operator torchvision::nms does not exist`） | 兩者一起換成同一個 CUDA tag 的成對版本 |
 
 改動方式：

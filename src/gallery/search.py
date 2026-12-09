@@ -3,7 +3,7 @@
 The maths lives here so the notebook and the Gradio app share one
 implementation. :class:`SearchEngine` owns the model and the matrix: it loads a
 saved index when one exists and rebuilds it from the photo folder when it does
-not, which is exactly what a fresh Colab session needs.
+not, which is exactly what a fresh checkout needs.
 """
 
 from __future__ import annotations

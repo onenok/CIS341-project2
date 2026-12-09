@@ -376,7 +376,7 @@ def request_decision(
     if not key:
         raise RuntimeError(
             "OPENROUTER_API_KEY is not configured; set it in the runtime environment "
-            "or Colab Secrets before making a Decider request."
+            "before making a Decider request."
         )
     body = json.dumps(build_request_payload(image_path)).encode("utf-8")
     request = Request(
