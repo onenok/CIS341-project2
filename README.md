@@ -4,10 +4,12 @@
 31 個代表幀，編碼成同一組 512 維單位向量，再以同一個 `search()` 依餘弦相似度排序。
 所有功能收在**一個** Gradio 介面裡（七個分頁），符合規格「不要提交多於一個使用者介面」。
 
-> ⚠️ **本專案不支援在 Google Colab 上執行。** 專案固定使用 Python 3.12
-> （`pyproject.toml` 的 `requires-python = ">=3.12,<3.13"`），而 Colab 內建的 Python
-> 比 3.12 新，`pip install -e .` 會被這個約束直接拒絕。請在本機依第 1 節建立 `.venv` 後執行；
-> 有 NVIDIA GPU 會自動使用，沒有 GPU 也能在 CPU 上跑完整份 notebook。
+> ⚠️ **本專案不支援在 Google Colab 上執行。** 原因是資料與產出物都放在 repo 週邊的
+> 檔案系統上：`data/sample.zip` 解壓出的 50 張相片、`data/extra/` 的 250 張自選相片、
+> `data/videos/` 的短片、`artifacts/` 的索引與 CLIP 權重，以及 `data/annotations/` 的
+> Decider 快取與人工標註。Colab 只能看到你上傳或掛載的那幾個檔案，其餘路徑一律不存在，
+> notebook 會在掃描相片與建立索引那幾步就失敗。
+> 請在本機依第 1 節建立 `.venv` 後執行；有 NVIDIA GPU 會自動使用，沒有 GPU 也能在 CPU 上跑完整份 notebook。
 
 | 項目 | 內容 |
 | --- | --- |
