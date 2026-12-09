@@ -37,7 +37,7 @@
 
 - 此為本專案對 agent 的明確要求。
 - 符合下表任一情況時，必須在 notebook 載入 torch 的位置
-  （`notebooks/gallery_dev.ipynb` 的 cell 0.2「依本機環境自動選擇 torch 後端」）
+  （`submission/CIS341_Group06_Project_Gallery.ipynb` 的 cell 0.2「依本機環境自動選擇 torch 後端」）
   額外加上適合當前配置／環境的版本。
 
 | 情況 | 該做的事 |
@@ -55,7 +55,7 @@
 2. **不要改 `pyproject.toml` 的 torch 約束**（見規則 2）。
 3. 在註解寫下「為什麼這個機器需要這個版本」，讓下一個人看得懂。
 4. 執行該格，確認印出的 `device` 與你的預期一致。
-5. 把結論同步寫進 `submission/` 的交付檔（重跑 `python tools/sync_submission.py`）。
+5. 這個改動就是直接改在交付檔上，commit 即可；沒有額外的同步步驟。
 
 已驗證的對照（本 repo 建立者的機器，GTX 1650 / 驅動 591.44）：
 
@@ -66,12 +66,11 @@ CUDA wheel: torch 2.14.1+cu126   + torchvision 0.29.1+cu126
 
 CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換。
 
-### 4. notebook 是雙檔，不要手改交付檔
+### 4. notebook 只有一份
 
-- 改動一律在 `notebooks/gallery_dev.ipynb`
-- 交付檔 `submission/CIS341_Group06_Project_Gallery.ipynb` 由
-  `python tools/sync_submission.py` 重新產生，**不要直接編輯**
-- 改完一定重跑同步，並確認 `git status` 只列出預期的檔案
+- 唯一的一份是 `submission/CIS341_Group06_Project_Gallery.ipynb`
+- 沒有「來源檔 → 交付檔」的同步步驟，**直接改這一份**
+- 改完 commit 前確認 `git status` 只列出預期的檔案
 
 ### 5. AI 使用揭露要填
 
@@ -102,9 +101,6 @@ pip install -e .
 
 # 相片
 python tools/unpack_sample.py
-
-# 同步交付檔
-python tools/sync_submission.py
 
 # 驗證
 python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應為 50
