@@ -2,7 +2,7 @@
 
 > 狀態：草案；先做語音搜尋，若需影片混合搜尋則由 Hugo 與 Copilot 負責整合  
 > 負責：Hugo 與 Copilot  
-> 參考：[`../../../requirements/CIS341-Project2-2627.md`](../../../requirements/CIS341-Project2-2627.md)、[`../../../requirements/CIS341-Project2-2627.zh-hant.md`](../../../requirements/CIS341-Project2-2627.zh-hant.md)、[`../../PLAN.md`](../../PLAN.md)
+> 參考：[`../../../internal/requirements/CIS341-Project2-2627.md`](../../../internal/requirements/CIS341-Project2-2627.md)、[`../../../internal/requirements/CIS341-Project2-2627.zh-hant.md`](../../../internal/requirements/CIS341-Project2-2627.zh-hant.md)、[`../../PLAN.md`](../../PLAN.md)
 
 ## 問題陳述
 
@@ -158,7 +158,7 @@
 | 檔案／資源 | 動作 |
 |---|---|
 | `docs/plan/hugo/part-b-extras-plan.md` | 本計劃草案 |
-| `requirements/CIS341-Project2-2627.md` | 評分與功能需求依據；唯讀參考 |
+| `internal/requirements/CIS341-Project2-2627.md` | 評分與功能需求依據；唯讀參考 |
 | `notebooks/gallery_dev.ipynb` | 未來實作與展示來源；須先確認與隊友的 notebook 編輯時段 |
 | `src/gallery/ui.py` | Cardo 已實作的 Baseline UI；若追加影片，Part B 協調後在此整合混合結果 |
 | `src/gallery/` | Part B 未來的功能模組；其餘檔案與 API 需在確認方案後定稿 |

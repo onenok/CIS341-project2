@@ -1,7 +1,12 @@
 # CIS341 Project 2 — 完整任務清單
 
+> ⚠️ **本檔是歷史紀錄，2026-12-08 之後的結構調整未反映在這裡。**
+> 具體過時處：本檔多處寫「改 `notebooks/gallery_dev.ipynb` 再跑 `tools/sync_submission.py`」——
+> 這兩者已於 2026-12-08 移除，全專案只剩 `submission/CIS341_Group06_Project_Gallery.ipynb` 一份。
+> 現行編輯流程與路徑請以 [README.md](../README.md) 與 [AGENTS.md](../AGENTS.md) 為準。
+>
 > 建立日期：2026-12-05 ｜ 最後更新：**2026-12-08 14:20**（方案 A：Decider 證據搬進 `data/annotations/`、路徑常數化、待決事項第 5 條結案）
-> 依據：`requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
+> 依據：`internal/requirements/CIS341-Project2-2627.md`（英文版，權威）＋ `docs/teammate_messages/cardo/extra.md`（分工裁決依據）
 >
 > **狀態標記說明**
 >
@@ -793,7 +798,7 @@ extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**�
 
 ### F-4. A.2「mixed photo and video」那句到底在講什麼（你要拿去問人的素材）
 
-**原文**（`requirements/CIS341-Project2-2627.md` A.2 開頭，L315）：
+**原文**（`internal/requirements/CIS341-Project2-2627.md` A.2 開頭，L315）：
 
 > The data extra is marked per qualifying added photo. To receive marks for any other extra, add at least 50 photos that meet the Extra data criteria. **Use Gradio tabs as shown in Section 5, with mixed photo and video results in Text Search.**
 

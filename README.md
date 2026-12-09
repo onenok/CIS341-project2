@@ -12,7 +12,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | CIS341（2026/27） |
-| 課程規格 | [`requirements/CIS341-Project2-2627.md`](requirements/CIS341-Project2-2627.md)（同目錄另有 PDF 與中文版） |
+| 課程規格 | [`internal/requirements/CIS341-Project2-2627.md`](internal/requirements/CIS341-Project2-2627.md)（同目錄另有 PDF 與中文版） |
 | 評分 | Baseline 30 ＋ Extras 50 ＋ Presentation 20 ＝ 100 |
 | Python | 3.12（`>=3.12,<3.13`） |
 | 硬體 | 有 NVIDIA GPU 會自動使用；沒有 GPU 也能在 CPU 上跑完整份 notebook |
@@ -100,15 +100,14 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  
 
 ## 2. 該開哪一份 notebook
 
-repo 內有兩份 `.ipynb`，**內容完全相同**：
+**只有一份 notebook**：
 
 | 路徑 | 用途 |
 | --- | --- |
-| `submission/CIS341_Group06_Project_Gallery.ipynb` | **交付檔。評分請開這一份**，它保留所有執行輸出 |
-| `notebooks/gallery_dev.ipynb` | 組員的編輯來源檔 |
+| `submission/CIS341_Group06_Project_Gallery.ipynb` | **唯一一份。評分請開這一份**，它保留所有執行輸出 |
 
-組員改的是 `notebooks/` 那一份，改完執行 `python tools/sync_submission.py`
-把內容複製到 `submission/`，**不要手改 `submission/`**。
+這一份同時是組員的編輯對象。改完直接 commit 即可，沒有同步步驟。
+`notebooks/` 目錄只剩內部開發紀錄（`AI_EDIT_LOG.md`），不含 notebook。
 
 ---
 
@@ -182,8 +181,8 @@ voice_search, mixed_search, extra_tabs)` 只負責把各分頁掛進同一個 `g
 project2/
 ├── README.md                          本文件
 ├── pyproject.toml                     依賴與 Python 版本約束（3.12）
-├── notebooks/gallery_dev.ipynb        組員的編輯來源檔
-├── submission/                        交付檔（由來源檔重新產生，勿手改）
+├── notebooks/AI_EDIT_LOG.md           內部開發紀錄（原 dev notebook 已移除）
+├── submission/                        **唯一的 notebook**（交付檔，也是組員編輯對象）
 ├── src/gallery/                       可重用的 Python 模組（15 個）
 │   ├── config.py                      路徑與共用常數
 │   ├── index.py                       相片掃描、穩定 ID、索引存取
@@ -201,7 +200,6 @@ project2/
 │   └── video.py                       PySceneDetect 抽幀與幀向量（Extra 8）
 ├── tools/
 │   ├── unpack_sample.py               data/sample.zip -> data/photos/
-│   ├── sync_submission.py             notebooks/ -> submission/
 │   └── fetch_wikimedia.py             Wikimedia Commons 圖片收集（一次性）
 ├── tests/                             153 個測試（pytest）
 ├── data/
@@ -218,7 +216,7 @@ project2/
 ├── artifacts/                         索引與模型權重（不進版控，可重建）
 ├── assets/screenshots/                notebook 與簡報用的截圖
 ├── docs/                              內部筆記：任務清單、限制觀察、實作計劃
-└── requirements/                      課程規格（md / pdf / 示意圖）
+└── internal/requirements/             課程規格（md / pdf / 示意圖）
 ```
 
 ### 為什麼有些資料不在版控內
@@ -323,15 +321,15 @@ CUDA 建置 : 無（CPU wheel）
 
 ### 7.1 編輯流程
 
-1. 改 `notebooks/gallery_dev.ipynb`
-2. 執行 `python tools/sync_submission.py` 重新產生 `submission/CIS341_Group06_Project_Gallery.ipynb`
-3. `git status` 確認只列出預期的檔案
+1. 直接改 `submission/CIS341_Group06_Project_Gallery.ipynb`
+2. 執行 `git status` 確認只列出預期的檔案
 
-**不要直接編輯 `submission/` 那份**，它每次都由來源檔覆蓋。
+全專案只有這一份 notebook，沒有「來源檔 → 交付檔」的同步步驟。
 
 ### 7.2 Git 規則
 
-`main` 已設分支保護：**所有人都要開分支與 PR，包含 repo 擁有者**，且禁止 force push。
+`main` 已設分支保護：所有變更都要走 PR，且禁止 force push 與刪除分支。
+repo 擁有者的權限技術上仍可繞過（GitHub 的 `enforce_admins` 未開），但依團隊約定不繞過。
 
 ```powershell
 git fetch origin
@@ -350,7 +348,7 @@ gh pr create --fill
 
 ### 7.3 用 AI agent 協助時
 
-先讓它讀 [AGENTS.md](AGENTS.md)，裡面寫了 torch 版本約束、notebook 雙檔規則與
+先讓它讀 [AGENTS.md](AGENTS.md)，裡面寫了 torch 版本約束、notebook 單檔規則與
 AI 揭露的填寫方式。`.github/copilot-instructions.md` 是給 VS Code 內建 Copilot
 的自動入口，內容指向同一份。
 
@@ -392,7 +390,7 @@ python tools/fetch_wikimedia.py --count 250 --html-report .\artifacts\wikimedia-
 | Extra 9 Smart albums | ✅ | 6.9，k=9、silhouette 0.1045 |
 | Extra 10 Finding duplicates | ✅ | 6.10，最相似不同配對 0.9295 |
 | 測試 | ✅ | `pytest -q` → 153 passed, 5 subtests passed |
-| 交付檔 | ✅ | `submission/` 與 `notebooks/` 內容一致 |
+| 交付檔 | ✅ | `submission/CIS341_Group06_Project_Gallery.ipynb`（全專案唯一一份 notebook） |
 | AI 揭露 | ⏳ | 附錄 A.1、A.2 已填；A.3 尚在補齊 |
 | 簡報（12/14，20 分） | ❌ 未開始 | 見 [issue #18](https://github.com/onenok/CIS341-project2/issues/18) |
 
