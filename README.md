@@ -4,6 +4,11 @@
 31 個代表幀，編碼成同一組 512 維單位向量，再以同一個 `search()` 依餘弦相似度排序。
 所有功能收在**一個** Gradio 介面裡（七個分頁），符合規格「不要提交多於一個使用者介面」。
 
+> ⚠️ **本專案不支援在 Google Colab 上執行。** 專案固定使用 Python 3.12
+> （`pyproject.toml` 的 `requires-python = ">=3.12,<3.13"`），而 Colab 內建的 Python
+> 比 3.12 新，`pip install -e .` 會被這個約束直接拒絕。請在本機依第 1 節建立 `.venv` 後執行；
+> 有 NVIDIA GPU 會自動使用，沒有 GPU 也能在 CPU 上跑完整份 notebook。
+
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | CIS341（2026/27） |
@@ -18,7 +23,7 @@
 
 ## 1. 從零開始跑起來
 
-以下指令在 PowerShell 與 bash 通用，差別只在啟用虛擬環境那一行。
+以下指令以 PowerShell 為例；bash 只有啟用虛擬環境那一行不同。
 
 ### 1.1 取得專案並安裝
 
@@ -27,7 +32,7 @@ git clone https://github.com/onenok/CIS341-project2.git
 cd CIS341-project2
 
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1          # bash： source .venv/bin/activate
+(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& .venv\Scripts\Activate.ps1)          # bash： source .venv/bin/activate
 pip install -e .
 
 python tools/unpack_sample.py         # data/sample.zip -> data/photos/（50 張）
@@ -76,10 +81,10 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 `ValueError: 找不到任何相片`，連帶讓 10 個測試失敗。
 
 ```powershell
-python tools/unpack_sample.py                                                    # 應印 extracted 50 files
-python -m pytest -q                                                              # 應印 153 passed, 5 subtests passed
-python -m pip check                                                              # 應印 No broken requirements found
-python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"    # 應印 50
+python tools/unpack_sample.py                                                   # 應印 extracted 50 files
+python -m pytest -q                                                             # 應印 153 passed, 5 subtests passed
+python -m pip check                                                             # 應印 No broken requirements found
+python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  # 應印 50
 ```
 
 實測在乾淨 clone 上：
@@ -295,7 +300,7 @@ CUDA 建置 : 無（CPU wheel）
    pip install --index-url https://download.pytorch.org/whl/cu126 "torch==2.14.1+cu126" "torchvision==0.29.1+cu126"
 ```
 
-### 6.3 三個容易踩到的細節
+### 6.3 兩個容易踩到的細節
 
 1. **`open_clip.create_model_and_transforms` 回傳 3 個值**，第 3 個是 `preprocess_val`，不是 tokenizer。
    分詞器要另外取得：
@@ -311,11 +316,6 @@ CUDA 建置 : 無（CPU wheel）
 2. **`pretrained='openai'` 會出現 QuickGELU mismatch 警告**，這是 open_clip 的已知提示。
    不要因此換成別的 tag —— 換 tag 會得到不同的向量空間。
    本專案在 `src/gallery/embed.py` 明確傳入 `force_quick_gelu=True`。
-
-3. **Colab 只是備援，不是主要路徑。** notebook 第 0.0 格會在偵測到 Colab 時自動
-   clone repo、安裝套件並解壓相片，本機執行時該格自動跳過。但 Colab 的 Python 版本
-   比 3.12 新，`pip install -e .` 會被 `requires-python` 拒絕，因此三人一律以本機
-   `.venv` 為準。
 
 ---
 

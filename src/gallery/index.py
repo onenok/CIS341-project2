@@ -5,7 +5,7 @@ stays the same when photos are added or the gallery is reloaded" requirement.
 
 The embedding matrix is written next to the manifest, so reloading reproduces the
 same ranking without re-encoding anything. :func:`build_index` regenerates both
-from the photo folder, which is what a fresh Colab session relies on.
+from the photo folder, which is what a fresh checkout relies on.
 """
 
 from __future__ import annotations

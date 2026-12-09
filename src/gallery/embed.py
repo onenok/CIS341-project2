@@ -2,8 +2,8 @@
 
 Text and photos must go through the *same* weights, otherwise the vectors are
 not comparable, so one module owns both directions. Preprocessing uses the
-model's own transform: that is what makes a CPU run, a GPU run and a fresh
-Colab run agree to within floating-point noise.
+model's own transform: that is what makes a CPU run and a GPU run agree to
+within floating-point noise.
 
 This module imports `torch` / `open_clip` lazily: importing `gallery` must stay
 cheap for code that only needs paths or the manifest.
