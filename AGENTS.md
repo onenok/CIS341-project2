@@ -6,10 +6,11 @@
 ## 專案現況
 
 - 主題：CIS341 Project 2，以 CLIP 做文字搜尋的相片藝廊，50 張樣本相片 + 自選加分項。
-- 交付檔：`submission/CIS341_Group06_Project_Gallery.ipynb`。
+- 交付檔：`submission/CIS341_Group06_Project_Gallery.ipynb`（全專案唯一一份 notebook）。
 - 評分：Baseline 30 + Extras 50 + Presentation 20。
 - 第一次繳交：2026-12-13 23:59；簡報：2026-12-14。
 - 組員三人，各自使用不同電腦，**硬體配置不一致**。
+- **作業系統：Windows 11 + PowerShell 7**，未在其他作業系統測試過。
 
 ## 硬性規則
 
@@ -94,10 +95,14 @@ CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換
 
 ## 常用指令
 
+本專案的 shell 是 **Windows 的 PowerShell**，未在其他作業系統測試過。
+下列指令在 cmd 或 bash 會失敗（`Set-ExecutionPolicy`、`Activate.ps1`、`\` 路徑分隔都只在 PowerShell／Windows 有效）。
+不要為了「跨平台」把這些指令改成 bash 版本 —— 改了就不是本專案驗證過的環境。
+
 ```powershell
 # 環境（Python 3.12，不用 uv）
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& .venv\Scripts\Activate.ps1)
 pip install -e .
 
 # 相片
@@ -107,6 +112,9 @@ python tools/unpack_sample.py
 python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應為 50
 python -m pip check                                                             # 應無衝突
 ```
+
+`Set-ExecutionPolicy -Scope Process` 只影響當前 PowerShell 視窗，關掉就還原，
+不會改動系統的全域設定；加它是為了避開 `Activate.ps1 因為執行原則而無法載入`。
 
 ## Git 規則
 

@@ -11,12 +11,18 @@
 > notebook 會在掃描相片與建立索引那幾步就失敗。
 > 請在本機依第 1 節建立 `.venv` 後執行；有 NVIDIA GPU 會自動使用，沒有 GPU 也能在 CPU 上跑完整份 notebook。
 
+> ⚠️ **所有指令都必須在 Windows 的 PowerShell 執行。** 本專案的開發與測試環境是
+> Windows 11 + PowerShell 7，未在其他作業系統測試過。`Set-ExecutionPolicy` 與
+> `.venv\Scripts\Activate.ps1` 都是 PowerShell／Windows 專用語法，在 cmd 或 bash 會直接失敗。
+> 若你在 macOS、Linux 或其他 shell 遇到問題，請改用 Windows + PowerShell 執行。
+
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | CIS341（2026/27） |
 | 課程規格 | [`internal/requirements/CIS341-Project2-2627.md`](internal/requirements/CIS341-Project2-2627.md)（同目錄另有 PDF 與中文版） |
 | 評分 | Baseline 30 ＋ Extras 50 ＋ Presentation 20 ＝ 100 |
 | Python | 3.12（`>=3.12,<3.13`） |
+| 作業系統 | Windows（PowerShell）。**未在 macOS／Linux 測試過** |
 | 硬體 | 有 NVIDIA GPU 會自動使用；沒有 GPU 也能在 CPU 上跑完整份 notebook |
 
 > **如果你是評分者，只需要看第 1 到第 6 節。** 第 7 節之後是給組員的開發筆記。
@@ -25,7 +31,7 @@
 
 ## 1. 從零開始跑起來
 
-以下指令以 PowerShell 為例；bash 只有啟用虛擬環境那一行不同。
+> 以下指令**必須在 Windows 的 PowerShell 執行**（見上方說明）。
 
 ### 1.1 取得專案並安裝
 
@@ -34,11 +40,14 @@ git clone https://github.com/onenok/CIS341-project2.git
 cd CIS341-project2
 
 python -m venv .venv
-(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& .venv\Scripts\Activate.ps1)          # bash： source .venv/bin/activate
+(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& .venv\Scripts\Activate.ps1)
 pip install -e .
 
 python tools/unpack_sample.py         # data/sample.zip -> data/photos/（50 張）
 ```
+
+`Set-ExecutionPolicy -Scope Process` 只影響當前這個 PowerShell 視窗，關掉就還原，
+不會改動你系統的全域設定；它用來避開 `Activate.ps1 因為執行原則而無法載入` 這個錯誤。
 
 `pip install -e .` 會把 `gallery` 以可編輯模式安裝，因此**不需要設定 `PYTHONPATH`**。
 
@@ -50,7 +59,8 @@ python tools/unpack_sample.py         # data/sample.zip -> data/photos/（50 張
 本專案的依賴清單（`pyproject.toml`）只包含執行 notebook 所需的套件，**不含 Jupyter**。兩種做法：
 
 - **VS Code**：開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，右上角 kernel 選 `.venv` 的 Python。
-- **終端機**：`pip install jupyterlab` 後執行 `jupyter lab submission/CIS341_Group06_Project_Gallery.ipynb`。
+- **終端機**（PowerShell）：`pip install jupyterlab` 後在專案根目錄執行
+  `jupyter lab submission/CIS341_Group06_Project_Gallery.ipynb`。
 
 ### 1.3 先跑 Baseline（Step 1–5，30 分）
 
