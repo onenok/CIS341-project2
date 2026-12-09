@@ -107,7 +107,7 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  
 | `submission/CIS341_Group06_Project_Gallery.ipynb` | **唯一一份。評分請開這一份**，它保留所有執行輸出 |
 
 這一份同時是組員的編輯對象。改完直接 commit 即可，沒有同步步驟。
-`notebooks/` 目錄只剩內部開發紀錄（`AI_EDIT_LOG.md`），不含 notebook。
+內部開發紀錄已移到 `internal/AI_EDIT_LOG.md`。
 
 ---
 
