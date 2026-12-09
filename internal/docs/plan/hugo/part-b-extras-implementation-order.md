@@ -1,6 +1,6 @@
 # Part B Extras — Hugo 實作順序
 
-> 依據：[Part B Extras 計劃](./part-b-extras-plan.md)、[全組計劃](../../PLAN.md)及[課程規格](../../../internal/requirements/CIS341-Project2-2627.md)。
+> 依據：[Part B Extras 計劃](./part-b-extras-plan.md)、[全組計劃](../../PLAN.md)及[課程規格](../../../requirements/CIS341-Project2-2627.md)。
 >
 > 性質：這是依據目前 Part B 草案整理的建議順序，不代表全組已正式選定每個 Extra。範圍包括額外資料、Decider 標記與品質評分、語音搜尋；影片混合搜尋只在通過本文的決策閘門後才做。隊友已選的 Extras 不在此重做。
 

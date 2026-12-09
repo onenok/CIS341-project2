@@ -51,5 +51,3 @@ tmp/
 .env
 .env.*
 !.env.example
-
-docs/teammate_messages

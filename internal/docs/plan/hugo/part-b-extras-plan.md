@@ -2,7 +2,7 @@
 
 > 狀態：草案；先做語音搜尋，若需影片混合搜尋則由 Hugo 與 Copilot 負責整合  
 > 負責：Hugo 與 Copilot  
-> 參考：[`../../../internal/requirements/CIS341-Project2-2627.md`](../../../internal/requirements/CIS341-Project2-2627.md)、[`../../../internal/requirements/CIS341-Project2-2627.zh-hant.md`](../../../internal/requirements/CIS341-Project2-2627.zh-hant.md)、[`../../PLAN.md`](../../PLAN.md)
+> 參考：[`../../../requirements/CIS341-Project2-2627.md`](../../../requirements/CIS341-Project2-2627.md)、[`../../../requirements/CIS341-Project2-2627.zh-hant.md`](../../../requirements/CIS341-Project2-2627.zh-hant.md)、[`../../PLAN.md`](../../PLAN.md)
 
 ## 問題陳述
 

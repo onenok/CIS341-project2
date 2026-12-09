@@ -181,7 +181,6 @@ voice_search, mixed_search, extra_tabs)` 只負責把各分頁掛進同一個 `g
 project2/
 ├── README.md                          本文件
 ├── pyproject.toml                     依賴與 Python 版本約束（3.12）
-├── notebooks/AI_EDIT_LOG.md           內部開發紀錄（原 dev notebook 已移除）
 ├── submission/                        **唯一的 notebook**（交付檔，也是組員編輯對象）
 ├── src/gallery/                       可重用的 Python 模組（15 個）
 │   ├── config.py                      路徑與共用常數
@@ -215,8 +214,12 @@ project2/
 │   └── uploads/                       Add Photos 的上傳落地處（不進版控）
 ├── artifacts/                         索引與模型權重（不進版控，可重建）
 ├── assets/screenshots/                notebook 與簡報用的截圖
-├── docs/                              內部筆記：任務清單、限制觀察、實作計劃
-└── internal/requirements/             課程規格（md / pdf / 示意圖）
+├── internal/                          **內部資料，評分不需要看**
+│   ├── AI_EDIT_LOG.md                 開發紀錄
+│   ├── docs/                          任務清單、限制觀察、實作計劃、給組員的訊息
+│   └── requirements/                  課程規格（md / pdf / 示意圖）
+├── AGENTS.md                          給 AI coding agent 的守則（必須留在根目錄）
+└── .github/                           Copilot 入口與 skills（必須留在根目錄）
 ```
 
 ### 為什麼有些資料不在版控內
@@ -394,4 +397,4 @@ python tools/fetch_wikimedia.py --count 250 --html-report .\artifacts\wikimedia-
 | AI 揭露 | ⏳ | 附錄 A.1、A.2 已填；A.3 尚在補齊 |
 | 簡報（12/14，20 分） | ❌ 未開始 | 見 [issue #18](https://github.com/onenok/CIS341-project2/issues/18) |
 
-逐項的實測依據另見 [docs/TASKS.md](docs/TASKS.md)（內部文件）。
+逐項的實測依據另見 [internal/docs/TASKS.md](internal/docs/TASKS.md)（內部文件）。
