@@ -20,8 +20,8 @@ from pathlib import Path
 DEFAULT_MODEL_SIZE = "small"
 """Whisper size that keeps the download near 460 MB while staying usable."""
 
-NO_SPEECH_MESSAGE = "沒有辨識到可用的詞，請再錄一次。"
-NO_AUDIO_MESSAGE = "請先錄音，再按 Search。"
+NO_SPEECH_MESSAGE = "No usable words were recognised; please record again."
+NO_AUDIO_MESSAGE = "Record something first, then press Search."
 MAX_RECOMMENDED_SECONDS = 60.0
 """Longer recordings still work, but the wait grows with the length of the clip."""
 
@@ -103,7 +103,7 @@ class Heartbeat:
             return
         waited = time.perf_counter() - self.started
         note = f" — {self.hint}" if self.hint and waited >= self.hint_after else ""
-        print(f"[voice]   仍在執行，已等 {waited:.0f} 秒{note}", flush=True)
+        print(f"[voice]   still running, waited {waited:.0f}s{note}", flush=True)
         self._schedule()
 
     def _schedule(self) -> None:
@@ -141,14 +141,16 @@ def load_model(size: str = DEFAULT_MODEL_SIZE) -> object:
 
     device, compute_type = pick_backend()
     ASR_MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    started = log_step(f"載入模型 {size}（{device}/{compute_type}），第一次會下載約 460 MB")
+    started = log_step(
+        f"Loading model {size} ({device}/{compute_type}); first run downloads ~460 MB"
+    )
     model = WhisperModel(
         size,
         device=device,
         compute_type=compute_type,
         download_root=str(ASR_MODEL_DIR),
     )
-    log_step("模型載入完成", started)
+    log_step("Model loaded", started)
     return model
 
 
@@ -185,27 +187,27 @@ def transcribe(
     :data:`NO_SPEECH_MESSAGE` and asks for another recording.
     """
     if not audio_path:
-        log_step("沒有收到音訊（audio_path 為空）")
+        log_step("No audio received (audio_path is empty)")
         return Transcript("", language, 0.0)
     path = Path(audio_path)
     if not path.is_file():
-        log_step(f"找不到音訊檔：{path}")
+        log_step(f"Audio file not found: {path}")
         return Transcript("", language, 0.0)
 
     size_kb = path.stat().st_size / 1024
     length = probe_duration(path)
     started = log_step(
-        f"收到音訊 {path.name}（{size_kb:.1f} KB、{length:.2f} 秒），準備載入模型"
+        f"Received audio {path.name} ({size_kb:.1f} KB, {length:.2f}s); loading the model"
     )
     if length > MAX_RECOMMENDED_SECONDS:
         log_step(
-            f"這段錄音 {length:.1f} 秒，比建議的 {MAX_RECOMMENDED_SECONDS:.0f} 秒長很多；"
-            "轉錄時間大致與長度成正比"
+            f"This recording is {length:.1f}s, much longer than the recommended "
+            f"{MAX_RECOMMENDED_SECONDS:.0f}s; transcription time grows with the length"
         )
 
     model = model or load_model()
     device, compute_type = pick_backend()
-    log_step(f"Whisper 後端 {device}/{compute_type}")
+    log_step(f"Whisper backend {device}/{compute_type}")
     segments, info = model.transcribe(
         str(path), language=language, beam_size=5, vad_filter=True
     )
@@ -214,33 +216,37 @@ def transcribe(
     pieces: list[str] = []
     first_segment: float | None = None
     hint = (
-        "若一直停在這裡，多半是 GPU 被其他程式佔用；可先設環境變數 GALLERY_ASR_DEVICE=cpu 再試"
+        "If this never finishes, the GPU is probably busy with another program; "
+        "try setting GALLERY_ASR_DEVICE=cpu first"
         if device == "cuda"
-        else "CPU 後端的速度約為即時語音的 0.3 倍，長錄音本來就慢"
+        else "The CPU backend runs at roughly 0.3x real time, so long recordings are slow"
     )
-    # The clock starts after the backend line, so "解碼與推論" measures only this call.
-    started = log_step("開始解碼與辨識（VAD 過濾開啟）")
+    # The clock starts after the backend line, so the timing below covers only this call.
+    started = log_step("Starting decode and transcription (VAD filtering on)")
     with Heartbeat(hint=hint):
         for number, segment in enumerate(segments, 1):
             if first_segment is None:
                 first_segment = time.perf_counter()
                 log_step(
-                    "第一個片段出現，在此之前花掉解碼、VAD 與首次推論的時間", started
+                    "First segment is out; the time before this point went to "
+                    "decoding, VAD, and the first inference",
+                    started,
                 )
             pieces.append(segment.text.strip())
             window = f"{segment.start:6.2f}-{segment.end:6.2f}s"
-            print(f"[voice]   片段 {number}: {window} {segment.text.strip()!r}", flush=True)
+            print(f"[voice]   segment {number}: {window} {segment.text.strip()!r}", flush=True)
     text = " ".join(piece for piece in pieces if piece).strip()
     spoken = float(getattr(info, "duration", 0.0) or 0.0)
     after_vad = float(getattr(info, "duration_after_vad", 0.0) or 0.0)
     log_step(
-        f"辨識完成，{len(pieces)} 個片段、音訊長度 {spoken:.2f}s、VAD 後 {after_vad:.2f}s",
+        f"Transcription done: {len(pieces)} segments, audio {spoken:.2f}s, "
+        f"{after_vad:.2f}s after VAD",
         started,
     )
     if first_segment is not None and spoken > 0:
         ratio = (first_segment - started) / spoken
         log_step(
-            f"首個片段花了 {first_segment - started:.2f}s，是音訊長度的 {ratio:.2f} 倍",
+            f"First segment took {first_segment - started:.2f}s, {ratio:.2f}x the audio length",
         )
     return Transcript(
         text=text,

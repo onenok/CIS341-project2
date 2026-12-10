@@ -326,7 +326,7 @@ class ClipSourcesTests(unittest.TestCase):
         done, failed = download_clips(missing_clips(self.folder), self.folder, timeout=5)
         self.assertEqual(done, [])
         self.assertEqual([row["file"] for row, _ in failed], ["short.mp4"])
-        self.assertIn("大小不符", failed[0][1])
+        self.assertIn("Download size mismatch", failed[0][1])
         self.assertFalse((self.folder / "short.mp4").exists())
         self.assertEqual(list(self.folder.glob("*.part")), [])
 

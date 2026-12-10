@@ -158,8 +158,9 @@ def download_clips(
             actual = partial.stat().st_size
             if expected and abs(actual - expected) > expected * size_tolerance:
                 raise ValueError(
-                                f"下載大小不符：預期約 {expected / 1024 / 1024:.2f} MB，"
-                                f"實得 {actual / 1024 / 1024:.2f} MB"
+                    f"Download size mismatch: expected about "
+                    f"{expected / 1024 / 1024:.2f} MB, "
+                    f"got {actual / 1024 / 1024:.2f} MB",
                 )
             partial.replace(target)
             downloaded.append(name)
@@ -279,7 +280,7 @@ def save_frame(
                 chosen = frame
                 break
         if chosen is None:
-            raise ValueError(f"{clip.video_id}: 在 {seconds:.2f}s 找不到可解碼的畫格")
+            raise ValueError(f"{clip.video_id}: no decodable frame found at {seconds:.2f}s")
         image = chosen.to_image()
         actual = float(chosen.time)
     if image.width > max_width:

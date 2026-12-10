@@ -130,7 +130,7 @@ class HeartbeatTests(unittest.TestCase):
             with voice.Heartbeat(every=0.02, hint="看看裝置", hint_after=0.0):
                 time.sleep(0.09)
         real_print(f"captured={len(captured)}")
-        self.assertTrue(any("已等" in line for line in captured), captured)
+        self.assertTrue(any("still running" in line for line in captured), captured)
         self.assertTrue(any("看看裝置" in line for line in captured), captured)
         quiet = len(captured)
         time.sleep(0.08)
