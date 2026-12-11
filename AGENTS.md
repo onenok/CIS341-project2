@@ -73,6 +73,11 @@ CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換
 - 唯一的一份是 `submission/CIS341_Group06_Project_Gallery.ipynb`
 - 沒有「來源檔 → 交付檔」的同步步驟，**直接改這一份**
 - 改完 commit 前確認 `git status` 只列出預期的檔案
+- **版控中的這一份不保存執行輸出**：`outputs` 一律清空、`execution_count` 一律 `null`。
+  cell 輸出會把執行者機器的絕對路徑寫進版控（`C:\Users\<名字>\...`，
+  來自 PIL 警告、huggingface_hub 快取警告、`print` 出來的目錄），也讓每次 diff 變成數十 MB。
+  驗證方式是完整跑一次並檢查有沒有 error／洩漏，**跑完再清空才 commit**。
+  要留證據的結果另存成 `docs/` 下的圖片或表格。
 
 ### 5. AI 使用揭露要填
 
@@ -96,25 +101,33 @@ CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換
 ## 常用指令
 
 本專案的 shell 是 **Windows 的 PowerShell**，未在其他作業系統測試過。
-下列指令在 cmd 或 bash 會失敗（`Set-ExecutionPolicy`、`Activate.ps1`、`\` 路徑分隔都只在 PowerShell／Windows 有效）。
+下列指令在 cmd 或 bash 會失敗（`py -3.12`、`\` 路徑分隔都只在 PowerShell／Windows 有效）。
 不要為了「跨平台」把這些指令改成 bash 版本 —— 改了就不是本專案驗證過的環境。
 
 ```powershell
 # 環境（Python 3.12，不用 uv）
-python -m venv .venv
-(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& .venv\Scripts\Activate.ps1)
-pip install -e .
+py -3.12 -m venv .venv
+Start-Sleep -s 1                                  # 等虛擬環境寫入完成
+.venv\Scripts\python.exe -m pip install -e .
 
 # 相片
-python tools/unpack_sample.py
+.venv\Scripts\python.exe tools/unpack_sample.py
 
 # 驗證
-python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應為 50
-python -m pip check                                                             # 應無衝突
+.venv\Scripts\python.exe -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應為 50
+.venv\Scripts\python.exe -m pip check                                                             # 應無衝突
 ```
 
-`Set-ExecutionPolicy -Scope Process` 只影響當前 PowerShell 視窗，關掉就還原，
-不會改動系統的全域設定；加它是為了避開 `Activate.ps1 因為執行原則而無法載入`。
+**`py -3.12` 不能省略**：PATH 上的 `python` 在很多機器上是 Microsoft Store 的版本
+（本機實測 3.10.11），建出來的 venv 會被 `requires-python = ">=3.12,<3.13"` 擋掉。
+
+**不需要 activation**：直接呼叫 `.venv\Scripts\python.exe` 就等於指定 venv 的直譯器，
+不必跑 `Activate.ps1`，也就沒有 `Activate.ps1 因為執行原則而無法載入` 的問題。
+`%pip`／`!pip` 在 notebook 內並不等於這個指令：`%pip` 裝進 kernel 的直譯器，`!pip` 走 shell。
+
+**選 kernel 是 UI 動作**：kernel 進程在第一格執行前就已啟動、直譯器已綁死，
+notebook 內的任何程式碼都無法切換它。所以 `submission/` 的 0.0 只做檢查，
+不合規就列出問題並 `raise`，不代為安裝。
 
 ## Git 規則
 
