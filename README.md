@@ -12,8 +12,8 @@
 > 請在本機依第 1 節建立 `.venv` 後執行；有 NVIDIA GPU 會自動使用，沒有 GPU 也能在 CPU 上跑完整份 notebook。
 
 > ⚠️ **所有指令都必須在 Windows 的 PowerShell 執行。** 本專案的開發與測試環境是
-> Windows 11 + PowerShell 7，未在其他作業系統測試過。`Set-ExecutionPolicy` 與
-> `.venv\Scripts\Activate.ps1` 都是 PowerShell／Windows 專用語法，在 cmd 或 bash 會直接失敗。
+> Windows 11 + PowerShell 7，未在其他作業系統測試過。`py -3.12` 與 `\` 路徑分隔都是
+> PowerShell／Windows 專用語法，在 cmd 或 bash 會直接失敗。
 > 若你在 macOS、Linux 或其他 shell 遇到問題，請改用 Windows + PowerShell 執行。
 
 | 項目 | 內容 |
@@ -39,15 +39,19 @@
 git clone https://github.com/onenok/CIS341-project2.git
 cd CIS341-project2
 
-python -m venv .venv
-(Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned) ; (& .venv\Scripts\Activate.ps1)
-pip install -e .
-
-python tools/unpack_sample.py         # data/sample.zip -> data/photos/（50 張）
+py -3.12 -m venv .venv
+Start-Sleep -s 1                                  # 等虛擬環境寫入完成
+.venv\Scripts\python.exe -m pip install -e .
+.venv\Scripts\python.exe tools/unpack_sample.py   # data/sample.zip -> data/photos/（50 張）
 ```
 
-`Set-ExecutionPolicy -Scope Process` 只影響當前這個 PowerShell 視窗，關掉就還原，
-不會改動你系統的全域設定；它用來避開 `Activate.ps1 因為執行原則而無法載入` 這個錯誤。
+**`py -3.12` 不能省略。** 直接打 `python -m venv .venv` 會用 PATH 上第一個 `python`，
+在很多機器上那是 Microsoft Store 的 Python（本機實測是 3.10.11）。建出來的 venv 版本不符，
+下一步 `pip install -e .` 就會被 `requires-python = ">=3.12,<3.13"` 擋掉。
+
+**不需要啟用虛擬環境。** 直接呼叫 `.venv\Scripts\python.exe` 就等於指定了 venv 的直譯器，
+不必跑 `Activate.ps1`，也就不會遇到 `Activate.ps1 因為執行原則而無法載入` 這個錯誤。
+（`Activate.ps1` 只是把 `.venv\Scripts` 插到 `PATH` 前面，省下打完整路徑而已。）
 
 `pip install -e .` 會把 `gallery` 以可編輯模式安裝，因此**不需要設定 `PYTHONPATH`**。
 
@@ -59,8 +63,14 @@ python tools/unpack_sample.py         # data/sample.zip -> data/photos/（50 張
 本專案的依賴清單（`pyproject.toml`）只包含執行 notebook 所需的套件，**不含 Jupyter**。兩種做法：
 
 - **VS Code**：開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，右上角 kernel 選 `.venv` 的 Python。
-- **終端機**（PowerShell）：`pip install jupyterlab` 後在專案根目錄執行
-  `jupyter lab submission/CIS341_Group06_Project_Gallery.ipynb`。
+- **終端機**（PowerShell）：`.venv\Scripts\python.exe -m pip install jupyterlab` 後在專案根目錄執行
+  `.venv\Scripts\python.exe -m jupyterlab submission/CIS341_Group06_Project_Gallery.ipynb`。
+
+**選 kernel 是 UI 動作，notebook 的儲存格無法代勞**：kernel 進程在第一格執行前就已經啟動、
+直譯器也已經綁死，所以任何「在 notebook 裡 pip install」的寫法都裝不到正在執行的 kernel。
+notebook 的 **0.0** 只負責檢查（Python 3.12、kernel 在 `.venv` 內、`.venv` 的
+`include-system-site-packages = false`、`data/photos` 已解壓、9 個依賴可 import），
+不符合就列出所有問題並停下，不會替你安裝任何東西。
 
 ### 1.3 先跑 Baseline（Step 1–5，30 分）
 
@@ -93,10 +103,10 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 `ValueError: 找不到任何相片`，連帶讓 10 個測試失敗。
 
 ```powershell
-python tools/unpack_sample.py                                                   # 應印 extracted 50 files
-python -m pytest -q                                                             # 應印 153 passed, 5 subtests passed
-python -m pip check                                                             # 應印 No broken requirements found
-python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  # 應印 50
+.venv\Scripts\python.exe tools/unpack_sample.py                                                   # 應印 extracted 50 files
+.venv\Scripts\python.exe -m pytest -q                                                             # 應印 153 passed, 5 subtests passed
+.venv\Scripts\python.exe -m pip check                                                             # 應印 No broken requirements found
+.venv\Scripts\python.exe -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  # 應印 50
 ```
 
 實測在乾淨 clone 上：
@@ -116,10 +126,14 @@ python -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  
 
 | 路徑 | 用途 |
 | --- | --- |
-| `submission/CIS341_Group06_Project_Gallery.ipynb` | **唯一一份。評分請開這一份**，它保留所有執行輸出 |
+| `submission/CIS341_Group06_Project_Gallery.ipynb` | **唯一一份。評分請開這一份** |
 
 這一份同時是組員的編輯對象。改完直接 commit 即可，沒有同步步驟。
 內部開發紀錄已移到 `internal/AI_EDIT_LOG.md`。
+
+**版控中的這一份不保存執行輸出**（`outputs` 已清空、`execution_count` 為 `null`）。
+理由：輸出會把執行者機器的絕對路徑（`C:\Users\<名字>\...`）寫進版控，也會讓每次 diff 變成數十 MB。
+要留下證據的輸出（查詢結果表、截圖）另存成 `docs/` 下的圖片或表格，不靠 notebook 的 cell 輸出。
 
 ---
 
@@ -293,8 +307,8 @@ numpy           2.5.5
 有 NVIDIA GPU 的人**在自己機器**額外換成 CUDA 版即可，**不要改 `pyproject.toml`**：
 
 ```powershell
-pip install --index-url https://download.pytorch.org/whl/cu126 "torch==2.14.1+cu126" "torchvision==0.29.1+cu126"
-python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cu126 "torch==2.14.1+cu126" "torchvision==0.29.1+cu126"
+.venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 ```
 
 `torch` 與 `torchvision` **必須成對更換**，只換一個會出現
@@ -310,7 +324,7 @@ CUDA 建置 : 無（CPU wheel）
 
 ⚠️ 本機有 NVIDIA GPU，但目前裝的是 CPU 版 torch。
    要改用 GPU，請在終端機（不是在 notebook 內）執行：
-   pip install --index-url https://download.pytorch.org/whl/cu126 "torch==2.14.1+cu126" "torchvision==0.29.1+cu126"
+   .venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cu126 "torch==2.14.1+cu126" "torchvision==0.29.1+cu126"
 ```
 
 ### 6.3 兩個容易踩到的細節
@@ -374,16 +388,16 @@ AI 使用揭露集中在 notebook 最底部的附錄 A，每位組員一張表�
 
 ```powershell
 # 人工標籤審核（一次一張圖，10 個標籤）
-.\.venv\Scripts\python.exe -m gallery.manual_label_review
+.venv\Scripts\python.exe -m gallery.manual_label_review
 
 # 6.3 分歧說明填寫
-.\.venv\Scripts\python.exe -m gallery.disagreement_review
+.venv\Scripts\python.exe -m gallery.disagreement_review
 
 # 品質評級逐張審核
-.\.venv\Scripts\python.exe -m gallery.quality_review
+.venv\Scripts\python.exe -m gallery.quality_review
 
 # Wikimedia Commons 圖片收集（一次性；預設只產生 HTML 預覽，不下載）
-python tools/fetch_wikimedia.py --count 250 --html-report .\artifacts\wikimedia-preview.html
+.venv\Scripts\python.exe tools/fetch_wikimedia.py --count 250 --html-report .\artifacts\wikimedia-preview.html
 ```
 
 三個審核工具都只綁定本機、不呼叫 OpenRouter。標籤存 `data/annotations/manual_labels_50.csv`
