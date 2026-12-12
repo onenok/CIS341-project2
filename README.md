@@ -38,12 +38,40 @@
 ```powershell
 git clone https://github.com/onenok/CIS341-project2.git
 cd CIS341-project2
+```
 
+接著選一種做法。
+
+**做法 A：跑 `setup.bat`（建議）**
+
+在專案根目錄**雙擊 `setup.bat`**，或在 PowerShell 執行 `.\setup.bat`。它會依序：
+
+1. 找 Python 3.12 —— 先試 `py -3.12`，沒有 `py` launcher 就改用 PATH 上的 `python` 並驗證版本
+2. 建 `.venv`（已存在且版本正確就跳過，不重新下載 300 MB）
+3. `pip install -e .`
+4. 解壓 50 張相片
+5. 自我驗證：Python 版本、相片數是否 50、`pip check`
+
+**任何一步失敗就停下並說明原因與解法**，不會讓下一行去撞一個從沒被建立的
+`.venv\Scripts\python.exe`。`.bat` 不受 PowerShell 執行原則限制，雙擊即可執行。
+
+若 `.venv` 已存在但版本不是 3.12，腳本會**問你**要不要刪掉重建（Enter＝不刪，只印出
+要你自己執行的指令），不會自行刪除資料夾。
+
+**做法 B：自己逐步執行**
+
+```powershell
 py -3.12 -m venv .venv
 Start-Sleep -s 1                                  # 等虛擬環境寫入完成
 .venv\Scripts\python.exe -m pip install -e .
 .venv\Scripts\python.exe tools/unpack_sample.py   # data/sample.zip -> data/photos/（50 張）
 ```
+
+⚠️ **PowerShell 貼多行時，前一行失敗不會讓它停下。** 以沒有 Python 3.12 的機器為例：
+`py -3.12` 會印出 `No suitable Python runtime found` 並回傳結束碼 103，但後面三行照樣執行，
+最後你看到的錯誤是「無法辨識 `.venv\Scripts\python.exe`」，真正的原因被埋掉了。
+所以逐步執行時要**每行確認輸出再往下**。（`&&` 只在 PowerShell 7 有效，Windows 內建的
+5.1 會直接 ParserError，不能靠它。）
 
 **`py -3.12` 不能省略。** 直接打 `python -m venv .venv` 會用 PATH 上第一個 `python`，
 在很多機器上那是 Microsoft Store 的 Python（本機實測是 3.10.11）。建出來的 venv 版本不符，
@@ -62,15 +90,23 @@ Start-Sleep -s 1                                  # 等虛擬環境寫入完成
 
 本專案的依賴清單（`pyproject.toml`）只包含執行 notebook 所需的套件，**不含 Jupyter**。兩種做法：
 
-- **VS Code**：開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，右上角 kernel 選 `.venv` 的 Python。
+- **VS Code（建議）**：開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，然後
+  1. 點右上角的 **Select Kernel**
+  2. 選 **Python Environments**
+  3. 選清單裡的 `Python 3.12.x ('.venv': venv)`
+
+  **label 裡一定要有 `.venv`。** kernel 選擇器裡同時會出現一個系統的 `Python 3.12.x`
+  項目，名稱幾乎一樣，但那個直譯器裡沒有裝任何本專案的套件，選錯之後每一個 import 都會失敗。
 - **終端機**（PowerShell）：`.venv\Scripts\python.exe -m pip install jupyterlab` 後在專案根目錄執行
-  `.venv\Scripts\python.exe -m jupyterlab submission/CIS341_Group06_Project_Gallery.ipynb`。
+  `.venv\Scripts\python.exe -m jupyterlab submission/CIS341_Group06_Project_Gallery.ipynb`，
+  再於 **Kernel ▸ Change Kernel** 選 `Python 3 (.venv)`。
 
 **選 kernel 是 UI 動作，notebook 的儲存格無法代勞**：kernel 進程在第一格執行前就已經啟動、
 直譯器也已經綁死，所以任何「在 notebook 裡 pip install」的寫法都裝不到正在執行的 kernel。
 notebook 的 **0.0** 只負責檢查（Python 3.12、kernel 在 `.venv` 內、`.venv` 的
 `include-system-site-packages = false`、`data/photos` 已解壓、9 個依賴可 import），
-不符合就列出所有問題並停下，不會替你安裝任何東西。
+不符合就列出所有問題並停下，不會替你安裝任何東西；**符合時它會印出自己正在哪個直譯器上執行**，
+所以「kernel 選對了」是看得見的，不必靠猜。
 
 ### 1.3 先跑 Baseline（Step 1–5，30 分）
 
