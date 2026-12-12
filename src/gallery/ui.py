@@ -485,7 +485,7 @@ def build_interface(
                     microphone = gr.Audio(
                         sources=["microphone", "upload"],
                         type="filepath",
-                        label="錄音（也可上傳音檔，用右下角的下載圖示保存）",
+                        label="錄音（也可上傳音檔，用右上角的下載圖示保存）",
                         show_download_button=True,
                     )
                     with gr.Column():

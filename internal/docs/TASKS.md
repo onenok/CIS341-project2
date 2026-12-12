@@ -923,7 +923,7 @@ extras 名目 57.5 > 上限 50 → **已封頂，不需要再做任何 Extra**�
   - [X] 錄音→轉錄→搜尋一鍵完成（`ui.py` Voice Search 分頁）
   - [X] 轉錄文字顯示於可編輯的 `heard_box`
   - [X] 誤聽證據：真人 `I'll rat the father` + 三段對照錄音
-  - [X] 錄音可用右下角下載圖示保存（`show_download_button=True`）
+  - [X] 錄音可用右上角下載圖示保存（`show_download_button=True`）
   - [X] 6 個單元測試（`tests/test_voice.py`）
   - [X] 截圖 `assets/screenshots/voice_search.png`
   - [X] A.1-24 揭露列
