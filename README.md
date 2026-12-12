@@ -129,6 +129,11 @@ Step 4（`4.1`）會啟動 Gradio 並印出 `http://127.0.0.1:7860`，點開即�
 
 放好 `data/extra/` 之後從 **6.1** 繼續執行到最後。
 
+**`extra.rar` 的連結會先跳出警告頁。** 檔案 1.06 GB，超過 Google 的病毒掃描上限，所以點連結會看到
+「Google Drive can't scan this file for viruses」加一個 **Download anyway** 按鈕——按下去才是真的下載，
+那個畫面不是連結壞了。`.rar` 還需要解壓工具：WinRAR、7-Zip，或 Windows 11 24H2 之後的檔案總管
+（該版本原生支援 RAR）。
+
 **不需要 OpenRouter 金鑰。** Decider 的 300 張答案已存在 `data/annotations/decider_results.json`，
 notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
