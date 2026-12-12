@@ -16,14 +16,14 @@
 > PowerShell／Windows 專用語法，在 cmd 或 bash 會直接失敗。
 > 若你在 macOS、Linux 或其他 shell 遇到問題，請改用 Windows + PowerShell 執行。
 
-| 項目 | 內容 |
-| --- | --- |
-| 課程 | CIS341（2026/27） |
+| 項目     | 內容                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 課程     | CIS341（2026/27）                                                                                                            |
 | 課程規格 | [`internal/requirements/CIS341-Project2-2627.md`](internal/requirements/CIS341-Project2-2627.md)（同目錄另有 PDF 與中文版） |
-| 評分 | Baseline 30 ＋ Extras 50 ＋ Presentation 20 ＝ 100 |
-| Python | 3.12（`>=3.12,<3.13`） |
-| 作業系統 | Windows（PowerShell）。**未在 macOS／Linux 測試過** |
-| 硬體 | 有 NVIDIA GPU 會自動使用；沒有 GPU 也能在 CPU 上跑完整份 notebook |
+| 評分     | Baseline 30 ＋ Extras 50 ＋ Presentation 20 ＝ 100                                                                           |
+| Python   | 3.12（`>=3.12,<3.13`）                                                                                                     |
+| 作業系統 | Windows（PowerShell）。**未在 macOS／Linux 測試過**                                                                    |
+| 硬體     | 有 NVIDIA GPU 會自動使用；沒有 GPU 也能在 CPU 上跑完整份 notebook                                                            |
 
 > **如果你是評分者，只需要看第 1 到第 6 節。** 第 7 節之後是給組員的開發筆記。
 
@@ -38,13 +38,10 @@
 ```powershell
 git clone https://github.com/onenok/CIS341-project2.git
 cd CIS341-project2
+.\setup.bat
 ```
 
-接著選一種做法。
-
-**做法 A：跑 `setup.bat`（建議）**
-
-在專案根目錄**雙擊 `setup.bat`**，或在 PowerShell 執行 `.\setup.bat`。它會依序：
+`setup.bat` 會依序做完，**任何一步失敗就停下並說明原因與解法**：
 
 1. 找 Python 3.12 —— 先試 `py -3.12`，沒有 `py` launcher 就改用 PATH 上的 `python` 並驗證版本
 2. 建 `.venv`（已存在且版本正確就跳過，不重新下載 300 MB）
@@ -52,17 +49,18 @@ cd CIS341-project2
 4. 解壓 50 張相片
 5. 自我驗證：Python 版本、相片數是否 50、`pip check`
 
-**任何一步失敗就停下並說明原因與解法**，不會讓下一行去撞一個從沒被建立的
-`.venv\Scripts\python.exe`。`.bat` 不受 PowerShell 執行原則限制，雙擊即可執行。
+失敗時不會讓下一行去撞一個從沒被建立的 `.venv\Scripts\python.exe`，你看到的是真正的原因
+（例如「找不到 Python 3.12」），而不是後面那句 `無法辨識 .venv\Scripts\python.exe`。
 
-若 `.venv` 已存在但版本不是 3.12，腳本會**問你**要不要刪掉重建（Enter＝不刪，只印出
-要你自己執行的指令），不會自行刪除資料夾。
+也可以直接**雙擊 `setup.bat`**：`.bat` 不受 PowerShell 執行原則限制。若 `.venv` 已存在但版本
+不是 3.12，腳本會**問你**要不要刪掉重建（Enter＝不刪，只印出要你自己執行的指令），
+不會自行刪除資料夾。
 
-**做法 B：自己逐步執行**
+<details>
+<summary>手動逐步執行（只在 <code>setup.bat</code> 失敗時才需要看）</summary>
 
 ```powershell
 py -3.12 -m venv .venv
-Start-Sleep -s 1                                  # 等虛擬環境寫入完成
 .venv\Scripts\python.exe -m pip install -e .
 .venv\Scripts\python.exe tools/unpack_sample.py   # data/sample.zip -> data/photos/（50 張）
 ```
@@ -81,6 +79,8 @@ Start-Sleep -s 1                                  # 等虛擬環境寫入完成
 不必跑 `Activate.ps1`，也就不會遇到 `Activate.ps1 因為執行原則而無法載入` 這個錯誤。
 （`Activate.ps1` 只是把 `.venv\Scripts` 插到 `PATH` 前面，省下打完整路徑而已。）
 
+</details>
+
 `pip install -e .` 會把 `gallery` 以可編輯模式安裝，因此**不需要設定 `PYTHONPATH`**。
 
 第一次安裝需要網路，下載量約 300 MB（PyTorch 佔 127 MB）。
@@ -91,6 +91,7 @@ Start-Sleep -s 1                                  # 等虛擬環境寫入完成
 本專案的依賴清單（`pyproject.toml`）只包含執行 notebook 所需的套件，**不含 Jupyter**。兩種做法：
 
 - **VS Code（建議）**：開啟 `submission/CIS341_Group06_Project_Gallery.ipynb`，然後
+
   1. 點右上角的 **Select Kernel**
   2. 選 **Python Environments**
   3. 選清單裡的 `Python 3.12.x ('.venv': venv)`
@@ -117,14 +118,14 @@ Step 4（`4.1`）會啟動 Gradio 並印出 `http://127.0.0.1:7860`，點開即�
 
 ### 1.4 要跑 Extras（6.x）才需要另外準備資料
 
-| 資料 | 大小 | 取得方式 | 放到 |
-| --- | ---: | --- | --- |
-| `extra.rar`（250 張自選相片） | 1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view) | 解壓到 `data/extra/` |
-| Decider 答案、人工標籤、品質覆核 | 0.97 MB | **已在 repo 內** | `data/annotations/`（無需動作） |
-| 8 段短片（MP4） | 73 MB | 跑 notebook 的 6.8.0 自動下載，失敗會印出指示 | `data/videos/` |
-| 影片代表幀 | 1.30 MB | **已在 repo 內** | `data/video_frames/`（無需動作） |
-| `artifacts/index_300`（300 張索引） | 0.6 MB | 重跑 notebook 6.2 自動建立 | `artifacts/` |
-| Whisper 語音模型 | 約 460 MB | 第一次執行 6.7 時自動下載 | `artifacts/whisper/` |
+| 資料                                  |      大小 | 取得方式                                                                              | 放到                               |
+| ------------------------------------- | --------: | ------------------------------------------------------------------------------------- | ---------------------------------- |
+| `extra.rar`（250 張自選相片）       |   1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view) | 解壓到 `data/extra/`             |
+| Decider 答案、人工標籤、品質覆核      |   0.97 MB | **已在 repo 內**                                                                | `data/annotations/`（無需動作）  |
+| 8 段短片（MP4）                       |     73 MB | 跑 notebook 的 6.8.0 自動下載，失敗會印出指示                                         | `data/videos/`                   |
+| 影片代表幀                            |   1.30 MB | **已在 repo 內**                                                                | `data/video_frames/`（無需動作） |
+| `artifacts/index_300`（300 張索引） |    0.6 MB | 重跑 notebook 6.2 自動建立                                                            | `artifacts/`                     |
+| Whisper 語音模型                      | 約 460 MB | 第一次執行 6.7 時自動下載                                                             | `artifacts/whisper/`             |
 
 放好 `data/extra/` 之後從 **6.1** 繼續執行到最後。
 
@@ -147,10 +148,10 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
 實測在乾淨 clone 上：
 
-| 狀態 | `pytest` 結果 |
-| --- | --- |
-| 未解壓 `data/photos/` | 10 failed, 143 passed |
-| 已解壓 50 張 | **153 passed, 5 subtests passed** |
+| 狀態                    | `pytest` 結果                         |
+| ----------------------- | --------------------------------------- |
+| 未解壓 `data/photos/` | 10 failed, 143 passed                   |
+| 已解壓 50 張            | **153 passed, 5 subtests passed** |
 
 `data/extra/` 的 250 張相片**不是** `pytest` 的必要條件。
 
@@ -160,8 +161,8 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
 **只有一份 notebook**：
 
-| 路徑 | 用途 |
-| --- | --- |
+| 路徑                                                | 用途                               |
+| --------------------------------------------------- | ---------------------------------- |
 | `submission/CIS341_Group06_Project_Gallery.ipynb` | **唯一一份。評分請開這一份** |
 
 這一份同時是組員的編輯對象。改完直接 commit 即可，沒有同步步驟。
@@ -177,28 +178,28 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
 ### Baseline（30 分）
 
-| 步驟 | 內容 | 分數 | notebook |
-| --- | --- | ---: | --- |
-| Step 1 | 環境、GPU 偵測、50 張相片、穩定唯一 ID | 2.5 | 0.x、1.1–1.2 |
-| Step 2 | CLIP 編碼、L2 正規化、矩陣形狀、存檔與重載一致 | 7.5 | 2.1–2.2 |
-| Step 3 | `search(query, k=5)`、空查詢與無索引的情況 | 10 | 3.1–3.2 |
-| Step 4 | Gradio 文字搜尋介面、放大檢視 | 5 | 4.1 |
-| Step 5 | 8 組查詢測試表（預期 ID 先寫再跑）、4 張截圖 | 5 | 5.1 |
+| 步驟   | 內容                                           | 分數 | notebook      |
+| ------ | ---------------------------------------------- | ---: | ------------- |
+| Step 1 | 環境、GPU 偵測、50 張相片、穩定唯一 ID         |  2.5 | 0.x、1.1–1.2 |
+| Step 2 | CLIP 編碼、L2 正規化、矩陣形狀、存檔與重載一致 |  7.5 | 2.1–2.2      |
+| Step 3 | `search(query, k=5)`、空查詢與無索引的情況   |   10 | 3.1–3.2      |
+| Step 4 | Gradio 文字搜尋介面、放大檢視                  |    5 | 4.1           |
+| Step 5 | 8 組查詢測試表（預期 ID 先寫再跑）、4 張截圖   |    5 | 5.1           |
 
 ### Extras（名目 57.5 分，上限 50 分）
 
-| Extra | 內容 | 名目 | notebook |
-| --- | --- | ---: | --- |
-| 1 | 額外資料：250 張自選相片＋來源紀錄 | 2.5 | 6.1 |
-| 2 | Tagging：10 個固定標籤、50 張人工 vs Decider 比較、分歧說明 | 5 | 6.3.1–6.3.3 |
-| 3 | Quality rating：三級評分、最高／最低分展示、意外評級討論 | 5 | 6.3.4–6.3.5 |
-| 4 | Listings：依已存標籤與評級篩選，再以文字排序 | 5 | 6.4 |
-| 5 | Uploading：單張／多張／ZIP，只編碼新圖並附加索引 | 10 | 6.5 |
-| 6 | Searching by photo：以圖找圖 | 5 | 6.6 |
-| 7 | Voice search：錄音 → 轉錄 → 同一套搜尋 | 5 | 6.7 |
-| 8 | 相片與影片一起搜尋：31 幀與照片同一份排序 | 10 | 6.8.0–6.8.4 |
-| 9 | Smart albums：嵌入向量分群、代表縮圖、改名後成員不變 | 5 | 6.9 |
-| 10 | Finding duplicates：近似配對、相似度、保留建議 | 5 | 6.10 |
+| Extra | 內容                                                        | 名目 | notebook     |
+| ----- | ----------------------------------------------------------- | ---: | ------------ |
+| 1     | 額外資料：250 張自選相片＋來源紀錄                          |  2.5 | 6.1          |
+| 2     | Tagging：10 個固定標籤、50 張人工 vs Decider 比較、分歧說明 |    5 | 6.3.1–6.3.3 |
+| 3     | Quality rating：三級評分、最高／最低分展示、意外評級討論    |    5 | 6.3.4–6.3.5 |
+| 4     | Listings：依已存標籤與評級篩選，再以文字排序                |    5 | 6.4          |
+| 5     | Uploading：單張／多張／ZIP，只編碼新圖並附加索引            |   10 | 6.5          |
+| 6     | Searching by photo：以圖找圖                                |    5 | 6.6          |
+| 7     | Voice search：錄音 → 轉錄 → 同一套搜尋                    |    5 | 6.7          |
+| 8     | 相片與影片一起搜尋：31 幀與照片同一份排序                   |   10 | 6.8.0–6.8.4 |
+| 9     | Smart albums：嵌入向量分群、代表縮圖、改名後成員不變        |    5 | 6.9          |
+| 10    | Finding duplicates：近似配對、相似度、保留建議              |    5 | 6.10         |
 
 名目合計 57.5 分超過上限，因此 Extras 一項已封頂在 50 分。
 最終分數由講師依規格 Appendix A 的 rubric 判定。
@@ -207,33 +208,32 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
 全部由同一個 `gr.Blocks()` 提供（notebook 6.11.2），共用同一份 `SearchEngine`：
 
-| 分頁 | 功能 | 對應 |
-| --- | --- | --- |
-| Text Search | 文字查詢、附分數的縮圖牆、放大檢視；有影片幀時照片與幀排在同一份清單 | Step 3–5、Extra 8 |
-| Voice Search | 錄音或上傳音檔 → 顯示轉錄文字 → 同一套搜尋 | Extra 7 |
-| Albums | 每本相簿一張代表縮圖、可改名且成員不變 | Extra 9 |
-| Duplicates | 最相似的一對並排、標相似度與保留建議 | Extra 10 |
-| Browse by tag | 依已存標籤與評級篩選，再在交集內以文字查詢排序 | Extra 4 |
-| Add Photos | 單張／多張／ZIP 上傳，只編碼新圖並附加到索引 | Extra 5 |
-| Search by Photo | 拿一張圖當查詢，找索引中最像的相片 | Extra 6 |
+| 分頁            | 功能                                                                 | 對應               |
+| --------------- | -------------------------------------------------------------------- | ------------------ |
+| Text Search     | 文字查詢、附分數的縮圖牆、放大檢視；有影片幀時照片與幀排在同一份清單 | Step 3–5、Extra 8 |
+| Voice Search    | 錄音或上傳音檔 → 顯示轉錄文字 → 同一套搜尋                         | Extra 7            |
+| Albums          | 每本相簿一張代表縮圖、可改名且成員不變                               | Extra 9            |
+| Duplicates      | 最相似的一對並排、標相似度與保留建議                                 | Extra 10           |
+| Browse by tag   | 依已存標籤與評級篩選，再在交集內以文字查詢排序                       | Extra 4            |
+| Add Photos      | 單張／多張／ZIP 上傳，只編碼新圖並附加到索引                         | Extra 5            |
+| Search by Photo | 拿一張圖當查詢，找索引中最像的相片                                   | Extra 6            |
 
-`src/gallery/ui.py` 的 `build_interface(search, k, *, albums, duplicates, threshold,
-voice_search, mixed_search, extra_tabs)` 只負責把各分頁掛進同一個 `gr.Blocks()`；
+`src/gallery/ui.py` 的 `build_interface(search, k, *, albums, duplicates, threshold, voice_search, mixed_search, extra_tabs)` 只負責把各分頁掛進同一個 `gr.Blocks()`；
 最後三個分頁的建構函式由 notebook 6.11.1 提供並傳入 `extra_tabs`。
 
 ---
 
 ## 4. 已知限制
 
-| 限制 | 說明 |
-| --- | --- |
-| CPU 較慢 | 50 張相片編碼：CPU 4.32 秒、GTX 1650 0.70 秒。250 張約為 5 倍 |
-| 第一次要下載 | CLIP 權重約 350 MB、Whisper 模型約 460 MB。之後從快取載入 |
-| 沒有 GPU 的機器 | 可以完整執行，只是較慢。`pyproject.toml` 只宣告 CPU 版 torch |
-| 語音搜尋的準確度 | `faster-whisper` 對非母語口音會有辨識錯誤，6.7 有一組刻意保留錯誤轉錄的對照 |
-| 影片片段 | MP4 不進版控（73 MB）。6.8.0 會自動補下載，抓不到時只影響 6.8.4 的時間碼驗證與 6.11 的播放器 |
-| 重複偵測門檻 | 最相似的「不同」配對達 0.9295，因此門檻無法只靠分數決定，6.10 有討論 |
-| 分群不穩定 | 6.9 在 seed 0–5 得到 9/8/5/7/7/5 個群、silhouette 0.1045，因此相簿是展示用而非固定結果 |
+| 限制             | 說明                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| CPU 較慢         | 50 張相片編碼：CPU 4.32 秒、GTX 1650 0.70 秒。250 張約為 5 倍                                |
+| 第一次要下載     | CLIP 權重約 350 MB、Whisper 模型約 460 MB。之後從快取載入                                    |
+| 沒有 GPU 的機器  | 可以完整執行，只是較慢。`pyproject.toml` 只宣告 CPU 版 torch                               |
+| 語音搜尋的準確度 | `faster-whisper` 對非母語口音會有辨識錯誤，6.7 有一組刻意保留錯誤轉錄的對照                |
+| 影片片段         | MP4 不進版控（73 MB）。6.8.0 會自動補下載，抓不到時只影響 6.8.4 的時間碼驗證與 6.11 的播放器 |
+| 重複偵測門檻     | 最相似的「不同」配對達 0.9295，因此門檻無法只靠分數決定，6.10 有討論                         |
+| 分群不穩定       | 6.9 在 seed 0–5 得到 9/8/5/7/7/5 個群、silhouette 0.1045，因此相簿是展示用而非固定結果      |
 
 ---
 
@@ -289,12 +289,12 @@ project2/
 Git 只追蹤檔案、不追蹤資料夾，而本專案有「資料夾要存在、內容不進版控」的情況，
 因此用空的 `.gitkeep` 佔位：
 
-| 佔位檔 | 原因 |
-| --- | --- |
-| `data/photos/.gitkeep` | 可由 `data/sample.zip` 重建 |
-| `data/extra/.gitkeep` | 1.06 GB，依規格改用 Drive 分享 |
-| `artifacts/.gitkeep` | 索引與權重屬產出物，重跑 notebook 即可再生 |
-| `assets/screenshots/.gitkeep` | 只為先建好資料夾 |
+| 佔位檔                          | 原因                                       |
+| ------------------------------- | ------------------------------------------ |
+| `data/photos/.gitkeep`        | 可由 `data/sample.zip` 重建              |
+| `data/extra/.gitkeep`         | 1.06 GB，依規格改用 Drive 分享             |
+| `artifacts/.gitkeep`          | 索引與權重屬產出物，重跑 notebook 即可再生 |
+| `assets/screenshots/.gitkeep` | 只為先建好資料夾                           |
 
 以相片為例，`.gitignore` 的寫法是：
 
@@ -332,12 +332,12 @@ numpy           2.5.5
 
 三台電腦的顯示卡不同，但**不影響結果**：
 
-| 項目 | 是否影響結果 | 說明 |
-| --- | --- | --- |
-| torch 是 CPU 版或 CUDA 版 | 不影響，只影響速度 | 兩者算出的向量差異約 1e-6，不改變 Top-5 排序 |
-| 有沒有 NVIDIA GPU | 只影響速度 | 50 張：CPU 4.32 秒、GTX 1650 0.70 秒 |
-| 同一個模型與前處理 | 必須一致 | 一律用 `ViT-B/32` ＋ `pretrained='openai'`，否則向量不可比 |
-| `artifacts/` 的向量檔 | 不進版控 | 每人各自重建，不存在「你的檔案我用不了」 |
+| 項目                      | 是否影響結果       | 說明                                                           |
+| ------------------------- | ------------------ | -------------------------------------------------------------- |
+| torch 是 CPU 版或 CUDA 版 | 不影響，只影響速度 | 兩者算出的向量差異約 1e-6，不改變 Top-5 排序                   |
+| 有沒有 NVIDIA GPU         | 只影響速度         | 50 張：CPU 4.32 秒、GTX 1650 0.70 秒                           |
+| 同一個模型與前處理        | 必須一致           | 一律用 `ViT-B/32` ＋ `pretrained='openai'`，否則向量不可比 |
+| `artifacts/` 的向量檔   | 不進版控           | 每人各自重建，不存在「你的檔案我用不了」                       |
 
 `pyproject.toml` 只宣告 CPU 版 torch，這樣沒有 GPU 的機器不會被迫下載 2.6 GB。
 有 NVIDIA GPU 的人**在自己機器**額外換成 CUDA 版即可，**不要改 `pyproject.toml`**：
@@ -375,7 +375,6 @@ CUDA 建置 : 無（CPU wheel）
    )
    tokenizer = open_clip.get_tokenizer("ViT-B/32")
    ```
-
 2. **`pretrained='openai'` 會出現 QuickGELU mismatch 警告**，這是 open_clip 的已知提示。
    不要因此換成別的 tag —— 換 tag 會得到不同的向量空間。
    本專案在 `src/gallery/embed.py` 明確傳入 `force_quick_gelu=True`。
@@ -443,20 +442,20 @@ AI 使用揭露集中在 notebook 最底部的附錄 A，每位組員一張表�
 
 ## 8. 目前進度
 
-| 區塊 | 狀態 | 證據 |
-| --- | --- | --- |
-| Baseline Step 1–5 | ✅ | notebook 第 1–5 節，8 組查詢＋4 張截圖 |
-| Extra 1 額外資料 | ✅ | 250 張＋`data/extra/sources.csv` |
-| Extra 2 Tagging | ✅ | 6.3.1–6.3.3，500／500 人工標註（50 張 × 10 標籤） |
-| Extra 3 Quality rating | ✅ | 6.3.4–6.3.5，300 張評級＋14 張覆核差異討論 |
-| Extra 4–6 Listings／Uploading／Search by photo | ✅ | 6.4、6.5、6.6 與 6.11 對應分頁 |
-| Extra 7 Voice search | ✅ | 6.7，4 段錄音 |
-| Extra 8 相片與影片一起搜尋 | ✅ | 6.8.0–6.8.4，31 幀＋混合排序 |
-| Extra 9 Smart albums | ✅ | 6.9，k=9、silhouette 0.1045 |
-| Extra 10 Finding duplicates | ✅ | 6.10，最相似不同配對 0.9295 |
-| 測試 | ✅ | `pytest -q` → 153 passed, 5 subtests passed |
-| 交付檔 | ✅ | `submission/CIS341_Group06_Project_Gallery.ipynb`（全專案唯一一份 notebook） |
-| AI 揭露 | ⏳ | 附錄 A.1、A.2 已填；A.3 尚在補齊 |
-| 簡報（12/14，20 分） | ❌ 未開始 | 見 [issue #18](https://github.com/onenok/CIS341-project2/issues/18) |
+| 區塊                                            | 狀態      | 證據                                                                           |
+| ----------------------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| Baseline Step 1–5                              | ✅        | notebook 第 1–5 節，8 組查詢＋4 張截圖                                        |
+| Extra 1 額外資料                                | ✅        | 250 張＋`data/extra/sources.csv`                                             |
+| Extra 2 Tagging                                 | ✅        | 6.3.1–6.3.3，500／500 人工標註（50 張 × 10 標籤）                            |
+| Extra 3 Quality rating                          | ✅        | 6.3.4–6.3.5，300 張評級＋14 張覆核差異討論                                    |
+| Extra 4–6 Listings／Uploading／Search by photo | ✅        | 6.4、6.5、6.6 與 6.11 對應分頁                                                 |
+| Extra 7 Voice search                            | ✅        | 6.7，4 段錄音                                                                  |
+| Extra 8 相片與影片一起搜尋                      | ✅        | 6.8.0–6.8.4，31 幀＋混合排序                                                  |
+| Extra 9 Smart albums                            | ✅        | 6.9，k=9、silhouette 0.1045                                                    |
+| Extra 10 Finding duplicates                     | ✅        | 6.10，最相似不同配對 0.9295                                                    |
+| 測試                                            | ✅        | `pytest -q` → 153 passed, 5 subtests passed                                 |
+| 交付檔                                          | ✅        | `submission/CIS341_Group06_Project_Gallery.ipynb`（全專案唯一一份 notebook） |
+| AI 揭露                                         | ⏳        | 附錄 A.1、A.2 已填；A.3 尚在補齊                                               |
+| 簡報（12/14，20 分）                            | ❌ 未開始 | 見 [issue #18](https://github.com/onenok/CIS341-project2/issues/18)             |
 
 逐項的實測依據另見 [internal/docs/TASKS.md](internal/docs/TASKS.md)（內部文件）。

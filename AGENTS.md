@@ -109,7 +109,6 @@ CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換
 # 最快的方式是跑根目錄的 setup.bat：找 3.12 -> 建 venv -> 安裝 -> 解壓 -> 自我驗證，失敗即停。
 # 下面是它做的事，供逐步確認或除錯。
 py -3.12 -m venv .venv
-Start-Sleep -s 1                                  # 等虛擬環境寫入完成
 .venv\Scripts\python.exe -m pip install -e .
 
 # 相片
