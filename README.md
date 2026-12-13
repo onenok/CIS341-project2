@@ -119,14 +119,14 @@ Step 4（`4.1`）會啟動 Gradio 並印出 `http://127.0.0.1:7860`，點開即�
 
 ### 1.4 要跑 Extras（6.x）才需要另外準備資料
 
-| 資料                                  |      大小 | 取得方式                                                                              | 放到                               |
-| ------------------------------------- | --------: | ------------------------------------------------------------------------------------- | ---------------------------------- |
-| `extra.rar`（250 張自選相片）       |   1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view) | 解壓到 `data/extra/`             |
-| Decider 答案、人工標籤、品質覆核      |   0.97 MB | **已在 repo 內**                                                                | `data/annotations/`（無需動作）  |
+| 資料                                  |      大小 | 取得方式                                                                                     | 放到                               |
+| ------------------------------------- | --------: | -------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `extra.rar`（250 張自選相片）       |   1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view)        | 解壓到 `data/extra/`             |
+| Decider 答案、人工標籤、品質覆核      |   0.97 MB | **已在 repo 內**                                                                       | `data/annotations/`（無需動作）  |
 | 8 段短片（MP4）                       |     77 MB | `data/videos/videos.zip`（70 MB）已在 repo 內，`setup.bat` 會解壓；缺檔時 6.8.0 自動下載 | `data/videos/`                   |
-| 影片代表幀                            |   1.30 MB | **已在 repo 內**                                                                | `data/video_frames/`（無需動作） |
-| `artifacts/index_300`（300 張索引） |    0.6 MB | 重跑 notebook 6.2 自動建立                                                            | `artifacts/`                     |
-| Whisper 語音模型                      | 約 460 MB | 第一次執行 6.7 時自動下載                                                             | `artifacts/whisper/`             |
+| 影片代表幀                            |   1.30 MB | **已在 repo 內**                                                                       | `data/video_frames/`（無需動作） |
+| `artifacts/index_300`（300 張索引） |    0.6 MB | 重跑 notebook 6.2 自動建立                                                                   | `artifacts/`                     |
+| Whisper 語音模型                      | 約 460 MB | 第一次執行 6.7 時自動下載                                                                    | `artifacts/whisper/`             |
 
 放好 `data/extra/` 之後從 **6.1** 繼續執行到最後。
 
@@ -138,29 +138,30 @@ Step 4（`4.1`）會啟動 Gradio 並印出 `http://127.0.0.1:7860`，點開即�
 **不需要 OpenRouter 金鑰。** Decider 的 300 張答案已存在 `data/annotations/decider_results.json`，
 notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
-### 1.5 驗證安裝
+### 1.5 測試（選用）
 
-**先完成 1.1 的 `python tools/unpack_sample.py`，再跑 `pytest`。**
-`src/gallery/quality_review.py` 的 `QualityStore()` 在沒有指定相片清單時會掃描
-`data/photos/` 與 `data/extra/`，兩個目錄都空的話會直接拋出
-`ValueError: 找不到任何相片`，連帶讓 10 個測試失敗。
+**安裝驗證已經在 `setup.bat` 裡做完了。** `[4/4]` 會檢查 Python 版本、`scan_gallery()`
+是否正好 50 張、`pip check` 有沒有衝突，全部通過才印出結尾的 `Setup finished.`。
+
+這裡只是額外把整個測試套件跑一次，確認你手上的複本沒有壞掉：
 
 ```powershell
-.venv\Scripts\python.exe tools/unpack_sample.py                                                   # 應印 extracted 50 files
-.venv\Scripts\python.exe tools/unpack_videos.py                                                   # 應印 extracted 8 files
-.venv\Scripts\python.exe -m pytest -q                                                             # 應印 153 passed, 5 subtests passed
-.venv\Scripts\python.exe -m pip check                                                             # 應印 No broken requirements found
-.venv\Scripts\python.exe -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  # 應印 50
+.venv\Scripts\python.exe -m pytest -q   # 應印 159 passed, 5 subtests passed
 ```
 
 實測在乾淨 clone 上：
 
-| 狀態                    | `pytest` 結果                         |
-| ----------------------- | --------------------------------------- |
-| 未解壓 `data/photos/` | 10 failed, 143 passed                   |
-| 已解壓 50 張            | **153 passed, 5 subtests passed** |
+| 狀態                                              | `pytest` 結果                          |
+| ------------------------------------------------- | -------------------------------------- |
+| 略過 `setup.bat` 的 `[3/4]`（`data/photos/` 是空的） | 10 failed, 149 passed, 5 subtests passed |
+| 跑完 `setup.bat`（50 張都在）                       | **159 passed, 5 subtests passed**       |
 
 `data/extra/` 的 250 張相片**不是** `pytest` 的必要條件。
+
+那 10 個失敗全部來自 `src/gallery/quality_review.py`：`QualityStore()` 在沒有指定相片清單時
+會掃描 `data/photos/` 與 `data/extra/`，兩個目錄都空就拋出
+`ValueError: 找不到任何相片；請先執行 tools/unpack_sample.py。`
+需要的動作只有一個——**跑 `.\setup.bat`**，不是改程式。
 
 ---
 
@@ -232,15 +233,15 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
 ## 4. 已知限制
 
-| 限制             | 說明                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| CPU 較慢         | 50 張相片編碼：CPU 4.32 秒、GTX 1650 0.70 秒。250 張約為 5 倍                                |
-| 第一次要下載     | CLIP 權重約 350 MB、Whisper 模型約 460 MB。之後從快取載入                                    |
-| 沒有 GPU 的機器  | 可以完整執行，只是較慢。`pyproject.toml` 只宣告 CPU 版 torch                               |
-| 語音搜尋的準確度 | `faster-whisper` 對非母語口音會有辨識錯誤，6.7 有一組刻意保留錯誤轉錄的對照                |
+| 限制             | 說明                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| CPU 較慢         | 50 張相片編碼：CPU 4.32 秒、GTX 1650 0.70 秒。250 張約為 5 倍                                                               |
+| 第一次要下載     | CLIP 權重約 350 MB、Whisper 模型約 460 MB。之後從快取載入                                                                   |
+| 沒有 GPU 的機器  | 可以完整執行，只是較慢。`pyproject.toml` 只宣告 CPU 版 torch                                                              |
+| 語音搜尋的準確度 | `faster-whisper` 對非母語口音會有辨識錯誤，6.7 有一組刻意保留錯誤轉錄的對照                                               |
 | 影片片段         | `videos.zip`（70 MB）進版控，解壓後 77 MB 的 MP4 不進版控。`setup.bat` 與 6.8.0 都會先解壓，只有 archive 缺檔才連網下載 |
-| 重複偵測門檻     | 最相似的「不同」配對達 0.9295，因此門檻無法只靠分數決定，6.10 有討論                         |
-| 分群不穩定       | 6.9 在 seed 0–5 得到 9/8/5/7/7/5 個群、silhouette 0.1045，因此相簿是展示用而非固定結果      |
+| 重複偵測門檻     | 最相似的「不同」配對達 0.9295，因此門檻無法只靠分數決定，6.10 有討論                                                        |
+| 分群不穩定       | 6.9 在 seed 0–5 得到 9/8/5/7/7/5 個群、silhouette 0.1045，因此相簿是展示用而非固定結果                                     |
 
 ---
 
