@@ -16,8 +16,8 @@ from .decider import MANUAL_LABEL_VALUES, TAG_DEFINITIONS, normalize_manual_labe
 
 METADATA_COLUMNS = ("photo_id", "relative_path")
 LABEL_COLUMNS = tuple(tag.label for tag in TAG_DEFINITIONS)
-LABEL_CHOICES = [("未標記", "")] + [
-    (f"{label}（{code}）", code) for code, label in MANUAL_LABEL_VALUES.items()
+LABEL_CHOICES = [("Not marked", "")] + [
+    (f"{label} ({code})", code) for code, label in MANUAL_LABEL_VALUES.items()
 ]
 
 
@@ -35,31 +35,33 @@ class ManualLabelStore:
             self.fieldnames = tuple(reader.fieldnames or ())
             if self.fieldnames != (*METADATA_COLUMNS, *LABEL_COLUMNS):
                 raise ValueError(
-                    "人工標記 CSV 欄位不符合預期；請勿更改 photo_id、relative_path "
-                    "或 10 個標籤欄位。"
+                    "The manual-label CSV columns are not what this tool expects; "
+                    "do not rename photo_id, relative_path, or the ten tag columns."
                 )
             self.rows = list(reader)
 
         if not self.rows:
-            raise ValueError(f"人工標記 CSV 沒有資料列：{self.csv_path}")
+            raise ValueError(f"The manual-label CSV has no data rows: {self.csv_path}")
 
         seen_ids: set[str] = set()
         for line_number, row in enumerate(self.rows, start=2):
             if None in row or any(row.get(name) is None for name in self.fieldnames):
-                raise ValueError(f"CSV 第 {line_number} 列欄位數不正確。")
+                raise ValueError(f"CSV row {line_number} has the wrong number of fields.")
 
             photo_id = row["photo_id"].strip()
             if not photo_id or photo_id in seen_ids:
-                raise ValueError(f"CSV 第 {line_number} 列的 Photo ID 空白或重複。")
+                raise ValueError(f"CSV row {line_number} has a blank or duplicate Photo ID.")
             seen_ids.add(photo_id)
 
             image_path = (self.image_root / row["relative_path"]).resolve()
             try:
                 image_path.relative_to(self.image_root)
             except ValueError as exc:
-                raise ValueError(f"{photo_id} 的圖片路徑超出專案資料夾。") from exc
+                raise ValueError(
+                    f"The image path for {photo_id} leaves the project folder."
+                ) from exc
             if not image_path.is_file():
-                raise FileNotFoundError(f"{photo_id} 找不到圖片：{image_path}")
+                raise FileNotFoundError(f"No image found for {photo_id}: {image_path}")
 
             for column in LABEL_COLUMNS:
                 value = row[column].strip()
@@ -101,9 +103,9 @@ class ManualLabelStore:
     def save_label(self, index: int, column: str, value: str | None) -> None:
         """Persist one label immediately, preserving all other CSV values."""
         if column not in LABEL_COLUMNS:
-            raise ValueError(f"未知的標籤欄位：{column}")
+            raise ValueError(f"Unknown tag column: {column}")
         if not 0 <= index < len(self.rows):
-            raise IndexError(f"無效的 CSV 資料列索引：{index}")
+            raise IndexError(f"Invalid CSV row index: {index}")
         normalized = self._normalize_value(value)
         with self._lock:
             updated_rows = [row.copy() for row in self.rows]
@@ -114,9 +116,9 @@ class ManualLabelStore:
     def save_row(self, index: int, values: Sequence[str | None]) -> None:
         """Persist all ten current selections as one atomic CSV replacement."""
         if not 0 <= index < len(self.rows):
-            raise IndexError(f"無效的 CSV 資料列索引：{index}")
+            raise IndexError(f"Invalid CSV row index: {index}")
         if len(values) != len(LABEL_COLUMNS):
-            raise ValueError(f"每張圖片必須有 {len(LABEL_COLUMNS)} 個標籤值。")
+            raise ValueError(f"Every photo needs {len(LABEL_COLUMNS)} tag values.")
 
         normalized: list[str] = []
         for value in values:
@@ -171,18 +173,18 @@ def build_interface(csv_path: Path, image_root: Path) -> gr.Blocks:
         completed = store.completed_count()
         total = len(store.rows)
         if index is None:
-            return message or f"全部完成！已標記 {completed}/{total} 張。"
+            return message or f"All done: {completed}/{total} photos labelled."
         photo_id = store.rows[index]["photo_id"]
         details = (
-            f"目前：`{photo_id}`　·　已完成 {completed}/{total} 張　"
-            f"·　待完成 {total - completed} 張"
+            f"Now: `{photo_id}` · {completed}/{total} done "
+            f"· {total - completed} to go"
         )
         return f"{details}\n\n{message}" if message else details
 
     initial_status = status_for(initial_index)
 
-    with gr.Blocks(title="CIS341 手動標記審核") as demo:
-        gr.Markdown("# 手動標記審核")
+    with gr.Blocks(title="CIS341 manual label review") as demo:
+        gr.Markdown("# Manual label review")
         status = gr.Markdown(initial_status)
         current_index = gr.State(initial_index)
 
@@ -192,7 +194,7 @@ def build_interface(csv_path: Path, image_root: Path) -> gr.Blocks:
             with gr.Column(scale=4):
                 image = gr.Image(
                     value=initial_image,
-                    label="目前圖片",
+                    label="Current photo",
                     type="filepath",
                     interactive=False,
                     height=360,
@@ -214,14 +216,14 @@ def build_interface(csv_path: Path, image_root: Path) -> gr.Blocks:
                         )
                         radio_components.append(radio)
 
-        next_button = gr.Button("下一張未完成 →", variant="primary")
+        next_button = gr.Button("Next unfinished →", variant="primary")
 
         def make_save_choice(label_column: str):
             def save_choice(index: int | None, value: str | None) -> str:
                 if index is None:
                     return status_for(None)
                 store.save_label(index, label_column, value)
-                return status_for(index, "已即時儲存。")
+                return status_for(index, "Saved.")
 
             return save_choice
 
@@ -243,7 +245,7 @@ def build_interface(csv_path: Path, image_root: Path) -> gr.Blocks:
 
             message = None
             if next_index == index:
-                message = "目前只剩這張未完成；請補齊所有標籤。"
+                message = "This is the only unfinished photo; fill in every tag."
             return (
                 next_index,
                 store.image_for(next_index),

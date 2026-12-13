@@ -74,19 +74,23 @@ class DisagreementStore:
             reader = csv.DictReader(csv_file)
             if tuple(reader.fieldnames or ()) != DISAGREEMENT_COLUMNS:
                 raise ValueError(
-                    "分歧 CSV 欄位不符合預期；請先執行 6.3.4 產生 "
+                    "The disagreement CSV columns are not what this tool expects; "
+                    "run 6.3.4 first to create "
                     f"{self.disagreements_path.name}。"
                 )
             rows = list(reader)
 
         if not rows:
-            raise ValueError(f"分歧 CSV 沒有資料列：{self.disagreements_path}")
+            raise ValueError(f"The disagreement CSV has no data rows: {self.disagreements_path}")
 
         seen: set[tuple[str, str]] = set()
         for line_number, row in enumerate(rows, start=2):
             key = (row["photo_id"].strip(), row["tag"].strip())
             if not all(key) or key in seen:
-                raise ValueError(f"分歧 CSV 第 {line_number} 列的 Photo ID／標籤空白或重複。")
+                raise ValueError(
+                    f"Disagreement CSV row {line_number} has a blank or duplicate "
+                    "Photo ID / tag."
+                )
             seen.add(key)
             row["photo_id"] = key[0]
             row["tag"] = key[1]
@@ -97,7 +101,7 @@ class DisagreementStore:
         with self.manual_labels_path.open(encoding="utf-8-sig", newline="") as csv_file:
             reader = csv.DictReader(csv_file)
             if not {"photo_id", "relative_path"} <= set(reader.fieldnames or ()):
-                raise ValueError("人工標記 CSV 缺少 photo_id 或 relative_path 欄位。")
+                raise ValueError("The manual-label CSV is missing photo_id or relative_path.")
             relative_paths = {row["photo_id"].strip(): row["relative_path"] for row in reader}
 
         resolved: dict[str, Path] = {}
@@ -106,14 +110,19 @@ class DisagreementStore:
             if photo_id in resolved:
                 continue
             if photo_id not in relative_paths:
-                raise ValueError(f"{photo_id} 不在人工標記 CSV 中，無法定位圖片。")
+                raise ValueError(
+                    f"{photo_id} is not in the manual-label CSV, so its image "
+                    "cannot be located."
+                )
             image_path = (self.image_root / relative_paths[photo_id]).resolve()
             try:
                 image_path.relative_to(self.image_root)
             except ValueError as exc:
-                raise ValueError(f"{photo_id} 的圖片路徑超出專案資料夾。") from exc
+                raise ValueError(
+                    f"The image path for {photo_id} leaves the project folder."
+                ) from exc
             if not image_path.is_file():
-                raise FileNotFoundError(f"{photo_id} 找不到圖片：{image_path}")
+                raise FileNotFoundError(f"No image found for {photo_id}: {image_path}")
             resolved[photo_id] = image_path
         return resolved
 
@@ -124,7 +133,9 @@ class DisagreementStore:
         with self.notes_path.open(encoding="utf-8-sig", newline="") as csv_file:
             reader = csv.DictReader(csv_file)
             if tuple(reader.fieldnames or ()) != NOTES_COLUMNS:
-                raise ValueError(f"說明檔欄位不符合預期：{self.notes_path}")
+                raise ValueError(
+                    f"The notes file columns are not what this tool expects: {self.notes_path}"
+                )
             notes = {}
             for row in reader:
                 reason = (row["reason"] or "").strip()
@@ -179,30 +190,30 @@ class DisagreementStore:
         )
         probability = float(row["probability"])
         lines = [
-            f"### `{row['photo_id']}` · 標籤：**{row['tag']}**",
+            f"### `{row['photo_id']}` · tag: **{row['tag']}**",
             "",
-            f"- 人工標記：**{self.current_manual(index)}**"
+            f"- Manual label: **{self.current_manual(index)}**"
             + (
-                f"（6.3.4 執行當下為 {row['manual']}，已修改）"
+                f" (was {row['manual']} when 6.3.4 ran; edited since)"
                 if self.current_manual(index) != row["manual"]
                 else ""
             ),
-            f"- 模型判定：**{row['decider']}**（機率 {probability:.4f}）",
+            f"- Decider: **{row['decider']}** (probability {probability:.4f})",
         ]
         if definition is not None:
             lines += [
                 "",
-                f"**題目**：{definition.question}",
-                f"- 算「是」：{definition.yes_criteria}",
-                f"- 算「否」：{definition.no_criteria}",
-                f"- 界線例子：{definition.boundary_example}",
+                f"**Question**: {definition.question}",
+                f"- Counts as yes: {definition.yes_criteria}",
+                f"- Counts as no: {definition.no_criteria}",
+                f"- Boundary example: {definition.boundary_example}",
             ]
         return "\n".join(lines)
 
     def save_note(self, index: int, reason: str | None) -> None:
         """Persist one explanation, preserving every other row."""
         if not 0 <= index < len(self.rows):
-            raise IndexError(f"無效的分歧列索引：{index}")
+            raise IndexError(f"Invalid disagreement row index: {index}")
         text = (reason or "").strip()
         with self._lock:
             updated = dict(self.notes)
@@ -229,7 +240,7 @@ class DisagreementStore:
         row = self.rows[index]
         code = self.label_values_for(index)[LABEL_COLUMNS.index(row["tag"])]
         if not code:
-            return "未標記"
+            return "Not marked"
         return MANUAL_LABEL_VALUES[code]
 
     def agrees_now(self, index: int) -> bool:
@@ -243,20 +254,23 @@ class DisagreementStore:
         row = self.rows[index]
         code = self.label_values_for(index)[LABEL_COLUMNS.index(row["tag"])]
         if not code:
-            return f"這張的「{row['tag']}」目前是**未標記**，請選一個值。"
+            return f"The **{row['tag']}** label for this photo is **not marked**; pick a value."
         if code == "u":
             return (
-                "人工標記為**不確定**：不計入一致率分母，重跑 6.3.4 後這一列"
-                "會從分歧清單消失（既不算認同模型，也不算分歧）。"
+                "The manual label is **Uncertain**: it leaves the agreement "
+                "denominator, and this row disappears from the disagreement list "
+                "after 6.3.4 runs again (counting as neither agreement nor "
+                "disagreement)."
             )
         if self.agrees_now(index):
             return (
-                f"目前人工（{MANUAL_LABEL_VALUES[code]}）與模型（{row['decider']}）"
-                "**一致**；重跑 6.3.4 後這一列就不再是分歧。"
+                f"Manual ({MANUAL_LABEL_VALUES[code]}) and decider "
+                f"({row['decider']}) now **agree**; this row stops being a "
+                "disagreement after 6.3.4 runs again."
             )
         return (
-            f"目前人工（{MANUAL_LABEL_VALUES[code]}）與模型（{row['decider']}）"
-            "**仍不一致**；請保留並說明原因。"
+            f"Manual ({MANUAL_LABEL_VALUES[code]}) and decider ({row['decider']}) "
+            "still **disagree**; keep this row and explain why."
         )
 
     def _write_notes(self, notes: dict[tuple[str, str], str]) -> None:
@@ -344,21 +358,24 @@ def build_interface(
         total = len(store.rows)
         done = store.completed_count()
         if index is None:
-            return message or f"全部完成！已填寫 {done}/{total} 列說明。"
+            return message or f"All done: {done}/{total} rows explained."
         row = store.rows[index]
         details = (
-            f"第 {index + 1}/{total} 列　·　`{row['photo_id']}`／{row['tag']}　"
-            f"·　已填 {done}/{total}　·　待填 {total - done}"
+            f"Row {index + 1}/{total} · `{row['photo_id']}` / {row['tag']} "
+            f"· {done}/{total} filled · {total - done} to go"
         )
         return f"{details}\n\n{message}" if message else details
 
-    with gr.Blocks(title="CIS341 6.3.4 分歧說明") as demo:
-        gr.Markdown("# 6.3.4 明確分歧說明")
+    with gr.Blocks(title="CIS341 6.3.4 disagreement notes") as demo:
+        gr.Markdown("# 6.3.4 explicit disagreement notes")
         gr.Markdown(
-            "一次一列。說明寫完按「儲存並下一張」；空白的列會被視為未完成，下次會再輪到。"
-            f"存檔位置：`{store.notes_path.name}`。\n\n"
-            "若重新看圖後發現自己原本標錯，按「✏️ 修正這張的人工標籤」即可當場改 "
-            f"`{store.manual_labels_path.name}`；改完重跑 6.3.4，這一列若變成一致就會自動消失。"
+            "One row at a time. Write the reason and press Save and next; a blank "
+            "row counts as unfinished and comes back later. "
+            f"Saved to `{store.notes_path.name}`.\n\n"
+            "If looking again shows the original label was wrong, press "
+            "\"✏️ Fix this photo's manual labels\" to change "
+            f"`{store.manual_labels_path.name}` on the spot. Re-run 6.3.4 afterwards "
+            "and the row disappears on its own once the two agree."
         )
         status = gr.Markdown(
             status_for(initial_index)
@@ -367,7 +384,7 @@ def build_interface(
         )
         current_index = gr.State(initial_index)
 
-        reload_button = gr.Button("🔄 重新載入 CSV（重跑 6.3.4 後按）", size="sm")
+        reload_button = gr.Button("🔄 Reload CSV (press after re-running 6.3.4)", size="sm")
 
         with gr.Row():
             with gr.Column(scale=1):
@@ -386,26 +403,35 @@ def build_interface(
                 gr.Markdown("")
 
         detail = gr.Markdown(
-            store.describe(initial_index) if initial_index is not None else "全部分歧已填完。"
+            store.describe(initial_index)
+            if initial_index is not None
+            else "All disagreements are explained."
         )
         reason = gr.Textbox(
             value=store.note_for(initial_index) if initial_index is not None else "",
-            label="為什麼人工與模型不同？（寫你自己的判斷，例如：相片中只有海報上的人臉，因此判否）",
+            label=(
+                "Why does your label differ from the model? Write your own reasoning, "
+                "e.g. the only face is on a poster, so no person."
+            ),
             lines=3,
-            placeholder="例：畫面主體是食物，手只是夾取動作的一部分，不構成可辨認的人物主體。",
+            placeholder=(
+                "e.g. the subject is food; the hand is only part of reaching for it, "
+                "so it is not an identifiable person."
+            ),
         )
 
         with gr.Row():
-            save_next = gr.Button("儲存並下一張 →", variant="primary")
-            save_only = gr.Button("只儲存")
-            previous_button = gr.Button("← 上一張")
-            next_button = gr.Button("下一張（不儲存）")
+            save_next = gr.Button("Save and next →", variant="primary")
+            save_only = gr.Button("Save only")
+            previous_button = gr.Button("← Previous")
+            next_button = gr.Button("Next (no save)")
 
-        with gr.Accordion("✏️ 修正這張的人工標籤（點開即可改）", open=False):
+        with gr.Accordion("✏️ Fix this photo's manual labels (click to open)", open=False):
             gr.Markdown(
-                "#### 這張相片的 10 個人工標籤\n"
-                                f"選取後立即寫回 `{store.manual_labels_path.name}`；"
-                                "這張相片的所有分歧列共用同一組標籤。"
+                "#### The ten manual labels for this photo\n"
+                f"A selection is written back to `{store.manual_labels_path.name}` "
+                "immediately; every disagreement row for this photo shares the "
+                "same labels."
             )
             label_hint = gr.Markdown(
                 store.label_hint(initial_index) if initial_index is not None else ""
@@ -436,7 +462,7 @@ def build_interface(
                 return (
                     None,
                     None,
-                    "全部分歧已填完。",
+                    "All disagreements are explained.",
                     "",
                     status_for(None, message),
                     *("",) * len(LABEL_COLUMNS),
@@ -468,12 +494,15 @@ def build_interface(
                     if persist:
                         return render(None)
                     target = index
-                    message = "這是唯一還沒填的列；寫完說明後按「儲存並下一張」。"
+                    message = (
+                        "This is the only row left; write the reason, then press "
+                        "Save and next."
+                    )
             elif step == "previous":
                 target = store.previous_index(index)
             else:
                 target = index
-                message = "已儲存。" if persist else None
+                message = "Saved." if persist else None
 
             return render(target, message)
 
@@ -513,12 +542,12 @@ def build_interface(
                 index: int | None, value: str | None
             ) -> tuple[str, str, str]:
                 if index is None:
-                    return ("全部分歧已填完。", status_for(None), "")
+                    return ("All disagreements are explained.", status_for(None), "")
                 store.save_label(index, column, value)
-                shown = value or "未標記"
+                shown = value or "Not marked"
                 return (
                     store.describe(index),
-                    status_for(index, f"已寫回 `{column}` = {shown}。"),
+                    status_for(index, f"Wrote `{column}` = {shown}."),
                     store.label_hint(index),
                 )
 
@@ -533,7 +562,7 @@ def build_interface(
 
         def reload_all() -> tuple[object, ...]:
             store.reload()
-            return render(store.next_incomplete(), "已重新載入所有 CSV。")
+            return render(store.next_incomplete(), "Reloaded every CSV.")
 
         reload_button.click(fn=reload_all, inputs=[], outputs=outputs)
 

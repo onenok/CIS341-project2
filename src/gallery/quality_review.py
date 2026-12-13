@@ -28,12 +28,12 @@ def rating_text(photo_id: str) -> str:
     """Return the stored rating as one line, for example ``2: some detail lost``."""
     score = labels.quality(photo_id)
     if score is None:
-            return "Unrated"
+        return "Unrated"
     found = labels.quality_label(photo_id)
     if not found:
         return str(score)
     # The stored label already starts with the score for rated photos.
-    return found if found.startswith(str(score)) else f"{score}：{found}"
+    return found if found.startswith(str(score)) else f"{score}: {found}"
 
 
 class QualityStore:

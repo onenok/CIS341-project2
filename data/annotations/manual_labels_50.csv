@@ -1,4 +1,4 @@
-﻿photo_id,relative_path,人物,動物,植物,建築／構造物,交通工具,食物／飲品,自然景觀,文字／符號,器物／設備,室內場景
+﻿photo_id,relative_path,People,Animals,Plants,Buildings and structures,Vehicles,Food and drink,Natural scenery,Text and symbols,Objects and equipment,Indoor scene
 pexels-photo-10787150,data\photos\pexels-photo-10787150.jpeg,n,y,n,n,n,n,n,n,n,u
 pexels-photo-18758963,data\photos\pexels-photo-18758963.jpeg,y,n,u,y,y,n,n,n,n,n
 pexels-photo-19011449,data\photos\pexels-photo-19011449.jpeg,n,n,u,n,n,n,y,n,n,n

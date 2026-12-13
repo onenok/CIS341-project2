@@ -66,13 +66,13 @@ class DeciderTests(unittest.TestCase):
 
     def test_manual_label_codes_are_normalized(self) -> None:
         """CSV label codes are case-insensitive and ignore surrounding spaces."""
-        self.assertEqual(decider.normalize_manual_label(" Y "), "是")
-        self.assertEqual(decider.normalize_manual_label("n"), "否")
-        self.assertEqual(decider.normalize_manual_label("U"), "不確定")
+        self.assertEqual(decider.normalize_manual_label(" Y "), "Yes")
+        self.assertEqual(decider.normalize_manual_label("n"), "No")
+        self.assertEqual(decider.normalize_manual_label("U"), "Uncertain")
 
     def test_manual_label_rejects_natural_language_and_blank_values(self) -> None:
         """Only the fixed y/n/u codes are accepted for manual labels."""
-        for value in ("yes", "no", "uncertain", "是", ""):
+        for value in ("yes", "no", "uncertain", "maybe", ""):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 decider.normalize_manual_label(value)
 
