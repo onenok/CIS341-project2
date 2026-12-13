@@ -2,7 +2,7 @@
 rem No `chcp` here on purpose: changing the console code page makes cmd lose its
 rem place in this file, so every `goto :label` after it fails with "cannot find the
 rem batch label". All messages below are ASCII, so the code page never matters.
-setlocal EnableExtensions
+setlocal EnableExtensions DisableDelayedExpansion
 title CIS341 Project 2 - setup
 cd /d "%~dp0"
 
@@ -62,8 +62,30 @@ if errorlevel 1 goto :fail_venv
 if not exist ".venv\Scripts\python.exe" goto :fail_venv
 
 :install
+rem The pip step below is silent for minutes on a slow link. This banner is
+rem ASCII only and drawn with '#', so it survives any console code page.
+echo.
+echo ##############################################################
+echo #                                                            #
+echo # !!!!  DO NOT CLOSE THIS WINDOW WHILE STEP 2 RUNS  !!!!     #
+echo #                                                            #
+echo # pip downloads about 300 MB and prints nothing while it     #
+echo # works. The line "Installing collected packages" can sit    #
+echo # there for several minutes - that is pip unpacking torch,   #
+echo # not a crash, and not a finished install.                   #
+echo #                                                            #
+echo # The window title switches to "Installing dependencies"     #
+echo # so the taskbar shows the step is still running. It goes    #
+echo # back to "CIS341 Project 2 - setup" when pip ends.          #
+echo #                                                            #
+echo # Nothing is wrong. Wait for the next line: [3/4]            #
+echo #                                                            #
+echo ##############################################################
+echo.
 echo [2/4] Installing dependencies (about 300 MB on the first run) ...
+title Installing dependencies - this can take several minutes
 ".venv\Scripts\python.exe" -m pip install -e .
+title CIS341 Project 2 - setup
 if errorlevel 1 goto :fail_pip
 
 echo [3/4] Unpacking the 50 sample photos and the 8 video clips ...
