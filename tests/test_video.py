@@ -6,8 +6,10 @@ Pexels downloads, which are not in the repository.
 
 from __future__ import annotations
 
+import io
 import tempfile
 import unittest
+import unittest.mock
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -17,6 +19,7 @@ from gallery.index import Photo
 from gallery.search import Hit, rank_mixed
 from gallery.video import (
     CLIPS_ARCHIVE_FILE,
+    DOWNLOAD_USER_AGENT,
     VIDEO_DIR,
     Scene,
     VideoClip,
@@ -30,8 +33,8 @@ from gallery.video import (
     frame_vectors,
     load_frame_manifest,
     load_frame_vectors,
-        missing_clips,
-        read_video_sources,
+    missing_clips,
+    read_video_sources,
     sampling_points,
     save_frame,
     save_frame_manifest,
@@ -352,6 +355,44 @@ class ClipSourcesTests(unittest.TestCase):
         self.assertEqual(len(described), len(sources), "檔名不可重複")
         for video_id in {frame.video_id for frame in load_frame_manifest()}:
             self.assertIn(f"{video_id}.mp4", described)
+
+
+class BrowserAgentTests(unittest.TestCase):
+    """Pexels answers 403 to the default ``Python-urllib`` agent, so the request is a browser."""
+
+    def test_download_requests_carry_the_browser_user_agent(self):
+        """Every clip request sends ``DOWNLOAD_USER_AGENT`` instead of the urllib default."""
+        sent: list[object] = []
+
+        class FakeResponse(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc_info):
+                self.close()
+                return False
+
+        def fake_urlopen(request, timeout=None):
+            sent.append(request)
+            return FakeResponse(b"x" * 1024)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            payload_mb = f"{1024 / 1024 / 1024:.10f}"
+            (folder / "sources.csv").write_text(
+                f"file,url,MB\nagent.mp4,http://example.invalid/agent.mp4,{payload_mb}\n",
+                encoding="utf-8",
+            )
+            with unittest.mock.patch("gallery.video.urlopen", fake_urlopen):
+                done, failed = download_clips(missing_clips(folder), folder, timeout=5)
+
+        self.assertEqual(failed, [])
+        self.assertEqual(done, ["agent.mp4"])
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0].get_header("User-agent"), DOWNLOAD_USER_AGENT)
+        self.assertIn("Mozilla/5.0", DOWNLOAD_USER_AGENT)
 
 
 class ExtractClipsTests(unittest.TestCase):
