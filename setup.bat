@@ -66,9 +66,11 @@ echo [2/4] Installing dependencies (about 300 MB on the first run) ...
 ".venv\Scripts\python.exe" -m pip install -e .
 if errorlevel 1 goto :fail_pip
 
-echo [3/4] Unpacking the 50 sample photos ...
+echo [3/4] Unpacking the 50 sample photos and the 8 video clips ...
 ".venv\Scripts\python.exe" tools\unpack_sample.py
 if errorlevel 1 goto :fail_unpack
+".venv\Scripts\python.exe" tools\unpack_videos.py
+if errorlevel 1 goto :fail_unpack_video
 
 rem ------------------------------------------------------------------
 rem 3. Prove it works. A silent success is never trusted here.
@@ -164,6 +166,13 @@ goto :fail
 :fail_unpack
 echo.
 echo [ERROR] tools\unpack_sample.py failed, so data\photos is incomplete.
+goto :fail
+
+:fail_unpack_video
+echo.
+echo [ERROR] tools\unpack_videos.py failed, so data\videos is incomplete.
+echo         Copy data\videos\videos.zip back from the repository and run
+echo         setup.bat again.
 goto :fail
 
 :fail_check

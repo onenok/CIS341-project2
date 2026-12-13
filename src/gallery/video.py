@@ -16,8 +16,9 @@ from __future__ import annotations
 import csv
 import json
 import shutil
+import zipfile
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Sequence
 from urllib.request import urlopen
 
@@ -27,7 +28,7 @@ from .config import ARTIFACT_DIR, DATA_DIR, ROOT, VIDEO_DIR
 
 #: Frame thumbnails and the frame manifest. Committed: 31 JPEGs are small enough to
 #: ship, and they let the notebook rebuild the frame vectors anywhere (the source
-#: MP4s are 75 MB and stay out of the repo).
+#: MP4s stay out of the repo as files and travel as the archive below).
 FRAME_DIR = DATA_DIR / "video_frames"
 #: The frame embedding matrix. Not committed: no embedding matrix belongs in the repo.
 VECTOR_DIR = ARTIFACT_DIR / "video_index"
@@ -35,9 +36,16 @@ VECTOR_DIR = ARTIFACT_DIR / "video_index"
 FRAME_MANIFEST_FILE = "frames.json"
 FRAME_EMBEDDING_FILE = "embeddings.npy"
 #: The clip list that makes the repository self-contained: file name, public URL and
-#: expected size. The MP4s themselves stay out of the repo, so a fresh clone fetches
-#: only the clips it is missing, and only when it has network access.
+#: expected size. The MP4s are shipped as one archive (the next constant) so a fresh
+#: clone can play a clip offline, and a clip missing from the archive is still fetched
+#: from its URL only when the machine has network access.
 SOURCES_FILE = "sources.csv"
+#: The committed archive of the eight MP4s. 70 MB packed against 77 MB unpacked: the
+#: MP4s are already compressed, so the saving is small, but one entry keeps the working
+#: tree free of eight files that git would otherwise have to store individually.
+CLIPS_ARCHIVE_FILE = "videos.zip"
+#: Archive entries that are noise on any platform and never belong in the folder.
+SKIP_NAMES = {".DS_Store", "Thumbs.db"}
 #: A download is accepted when the bytes on disk are within this fraction of the size
 #: recorded in :data:`SOURCES_FILE`; Pexels re-encodes rarely, so a wider gap means a
 #: truncated transfer rather than a new file.
@@ -128,6 +136,44 @@ def missing_clips(folder: Path = VIDEO_DIR) -> list[dict[str, str]]:
         for row in read_video_sources(folder)
         if row.get("file") and not (folder / row["file"]).is_file()
     ]
+
+
+def extract_clips(
+    archive: Path | None = None,
+    folder: Path = VIDEO_DIR,
+) -> tuple[list[str], list[dict[str, str]]]:
+    """Unpack the committed clip archive into ``folder``.
+
+    ``videos.zip`` holds the same eight MP4s that :data:`SOURCES_FILE` lists, so a
+    fresh clone can play a clip without a network round trip. Entries are written flat,
+    because the gallery derives a clip's ID from its file name and a folder level in the
+    archive would leak into that ID.
+
+    Returns
+    -------
+    tuple[list[str], list[dict[str, str]]]
+        The file names written, and the ``sources.csv`` rows that are still absent
+        afterwards, so the caller can fall back to :func:`download_clips`.
+
+    Raises
+    ------
+    FileNotFoundError
+        When the archive is not on disk.
+    """
+    source = Path(archive) if archive is not None else folder / CLIPS_ARCHIVE_FILE
+    if not source.is_file():
+        raise FileNotFoundError(f"missing archive: {source}")
+    folder.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    with zipfile.ZipFile(source) as bundle:
+        for info in bundle.infolist():
+            name = PurePosixPath(info.filename).name
+            if info.is_dir() or not name or name in SKIP_NAMES or name.startswith("."):
+                continue
+            with bundle.open(info) as src, (folder / name).open("wb") as sink:
+                shutil.copyfileobj(src, sink)
+            written.append(name)
+    return written, missing_clips(folder)
 
 
 def download_clips(
