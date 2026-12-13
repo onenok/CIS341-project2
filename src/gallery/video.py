@@ -19,7 +19,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import numpy as np
 
@@ -42,6 +42,12 @@ SOURCES_FILE = "sources.csv"
 #: recorded in :data:`SOURCES_FILE`; Pexels re-encodes rarely, so a wider gap means a
 #: truncated transfer rather than a new file.
 SIZE_TOLERANCE = 0.10
+#: Browser-like User-Agent so Pexels CDN does not reject ``Python-urllib`` with HTTP 403.
+DOWNLOAD_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 
 #: ContentDetector threshold. PySceneDetect's default; lower values split on motion.
 DEFAULT_THRESHOLD = 27.0
@@ -152,7 +158,8 @@ def download_clips(
         target = folder / name
         partial = target.with_name(f"{name}.part")
         try:
-            with urlopen(row["url"], timeout=timeout) as response, partial.open("wb") as sink:
+            request = Request(row["url"], headers={"User-Agent": DOWNLOAD_USER_AGENT})
+            with urlopen(request, timeout=timeout) as response, partial.open("wb") as sink:
                 shutil.copyfileobj(response, sink)
             expected = float(row.get("MB") or 0.0) * 1024 * 1024
             actual = partial.stat().st_size
