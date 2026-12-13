@@ -98,7 +98,7 @@ class DescribeTests(StoreTestCase):
 
     def test_rating_never_repeats_the_score(self):
         """The stored label already starts with the score."""
-        self.assertNotIn("3：3：", self.store.rating_for(0))
+        self.assertNotIn("3: 3:", self.store.rating_for(0))
 
     def test_empty_tag_set_is_named(self):
         """A photo without confirmed tags says so instead of showing nothing."""

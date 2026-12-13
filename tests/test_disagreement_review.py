@@ -69,7 +69,7 @@ class DisagreementStoreTests(unittest.TestCase):
                     "photo_id": photo_id,
                     "relative_path": relative,
                     **{
-                        label: ("n" if label == "人物" else "y")
+                        label: ("n" if label == "People" else "y")
                         for label in self.labels
                     },
                 }
@@ -80,9 +80,9 @@ class DisagreementStoreTests(unittest.TestCase):
             self.root / "tag_disagreements_50.csv",
             DISAGREEMENT_COLUMNS,
             [
-                disagreement_row("pexels-photo-1", "人物", "否", "是", "0.7842"),
-                disagreement_row("pexels-photo-1", "植物", "是", "否", "0.1234"),
-                disagreement_row("pexels-photo-2", "交通工具", "否", "是", "0.9610"),
+                disagreement_row("pexels-photo-1", "People", "No", "Yes", "0.7842"),
+                disagreement_row("pexels-photo-1", "Plants", "Yes", "No", "0.1234"),
+                disagreement_row("pexels-photo-2", "Vehicles", "No", "Yes", "0.9610"),
             ],
         )
         self.notes_path = self.root / "tag_disagreement_notes.csv"
@@ -116,37 +116,37 @@ class DisagreementStoreTests(unittest.TestCase):
         """Two disagreements on one photo must not overwrite each other."""
         store = self.make_store()
 
-        store.save_note(0, "只有海報上的人臉")
-        store.save_note(1, "盆栽在遠處，不構成主體")
+        store.save_note(0, "the only face is on a poster")
+        store.save_note(1, "the potted plant is far away, not the subject")
 
-        self.assertEqual(store.note_for(0), "只有海報上的人臉")
-        self.assertEqual(store.note_for(1), "盆栽在遠處，不構成主體")
+        self.assertEqual(store.note_for(0), "the only face is on a poster")
+        self.assertEqual(store.note_for(1), "the potted plant is far away, not the subject")
         self.assertEqual(store.completed_count(), 2)
 
     def test_notes_survive_reload(self) -> None:
         """Written reasons are read back from the notes file."""
-        self.make_store().save_note(2, "車只是背景一角")
+        self.make_store().save_note(2, "the car is only a corner of the background")
 
         reloaded = self.make_store()
 
-        self.assertEqual(reloaded.note_for(2), "車只是背景一角")
+        self.assertEqual(reloaded.note_for(2), "the car is only a corner of the background")
         self.assertEqual(reloaded.completed_count(), 1)
 
     def test_reason_survives_row_leaving_the_disagreement_list(self) -> None:
         """A row that stops disagreeing keeps its reason instead of dropping it."""
         store = self.make_store()
-        store.save_note(2, "車只是背景一角")
+        store.save_note(2, "the car is only a corner of the background")
 
         write_csv(
             self.root / "tag_disagreements_50.csv",
             DISAGREEMENT_COLUMNS,
             [
-                disagreement_row("pexels-photo-1", "人物", "否", "是", "0.7842"),
-                disagreement_row("pexels-photo-1", "植物", "是", "否", "0.1234"),
+                disagreement_row("pexels-photo-1", "People", "No", "Yes", "0.7842"),
+                disagreement_row("pexels-photo-1", "Plants", "Yes", "No", "0.1234"),
             ],
         )
         store.reload()
-        store.save_note(0, "只有海報上的人臉")
+        store.save_note(0, "the only face is on a poster")
 
         with self.notes_path.open(encoding="utf-8-sig", newline="") as csv_file:
             saved = {
@@ -154,15 +154,15 @@ class DisagreementStoreTests(unittest.TestCase):
                 for row in csv.DictReader(csv_file)
             }
         self.assertEqual(len(saved), 3)
-        orphan = saved[("pexels-photo-2", "交通工具")]
-        self.assertEqual(orphan["reason"], "車只是背景一角")
+        orphan = saved[("pexels-photo-2", "Vehicles")]
+        self.assertEqual(orphan["reason"], "the car is only a corner of the background")
         self.assertEqual(orphan["manual"], "")
-        self.assertEqual(saved[("pexels-photo-1", "人物")]["manual"], "否")
+        self.assertEqual(saved[("pexels-photo-1", "People")]["manual"], "No")
 
     def test_blank_reason_is_treated_as_unfinished(self) -> None:
         """Clearing a box makes the row unfinished again and it reappears later."""
         store = self.make_store()
-        store.save_note(0, "先寫一點")
+        store.save_note(0, "a first draft")
         self.assertEqual(store.completed_count(), 1)
 
         store.save_note(0, "   ")
@@ -189,75 +189,75 @@ class DisagreementStoreTests(unittest.TestCase):
         text = store.describe(0)
 
         self.assertIn("pexels-photo-1", text)
-        self.assertIn("人工標記：**否**", text)
-        self.assertIn("模型判定：**是**", text)
+        self.assertIn("- Manual label: **No**", text)
+        self.assertIn("- Decider: **Yes**", text)
         self.assertIn("0.7842", text)
-        self.assertIn("算「是」", text)
+        self.assertIn("Counts as yes:", text)
 
     def test_save_label_writes_the_manual_csv_and_updates_the_row(self) -> None:
         """Editing a label persists to the 50-image CSV and refreshes the row verdict."""
         store = self.make_store()
-        self.assertIn("人工標記：**否**", store.describe(0))
+        self.assertIn("- Manual label: **No**", store.describe(0))
 
-        store.save_label(0, "人物", "y")
+        store.save_label(0, "People", "y")
 
-        self.assertIn("人工標記：**是**", store.describe(0))
-        self.assertEqual(store.label_values_for(0)[self.labels.index("人物")], "y")
+        self.assertIn("- Manual label: **Yes**", store.describe(0))
+        self.assertEqual(store.label_values_for(0)[self.labels.index("People")], "y")
         reloaded = self.make_store()
-        self.assertIn("人工標記：**是**", reloaded.describe(0))
+        self.assertIn("- Manual label: **Yes**", reloaded.describe(0))
 
     def test_agrees_now_tracks_the_current_manual_code(self) -> None:
         """A row stops being a disagreement once the manual code matches the model."""
         store = self.make_store()
         self.assertFalse(store.agrees_now(0))
-        self.assertIn("仍不一致", store.label_hint(0))
+        self.assertIn("still **disagree**", store.label_hint(0))
 
-        store.save_label(0, "人物", "y")
+        store.save_label(0, "People", "y")
 
         self.assertTrue(store.agrees_now(0))
-        self.assertIn("一致", store.label_hint(0))
-        self.assertIn("不再是分歧", store.label_hint(0))
+        self.assertIn("now **agree**", store.label_hint(0))
+        self.assertIn("stops being a disagreement", store.label_hint(0))
 
     def test_label_hint_reports_an_unmarked_tag(self) -> None:
         """Clearing the tag of the current row asks for a value instead of guessing."""
         store = self.make_store()
 
-        store.save_label(0, "人物", "")
+        store.save_label(0, "People", "")
 
-        self.assertIn("未標記", store.label_hint(0))
+        self.assertIn("is **not marked**", store.label_hint(0))
         self.assertFalse(store.agrees_now(0))
 
     def test_uncertain_label_is_reported_as_excluded_from_the_rate(self) -> None:
         """An uncertain manual label is neither agreement nor a row to explain."""
         store = self.make_store()
 
-        store.save_label(0, "人物", "u")
+        store.save_label(0, "People", "u")
 
         hint = store.label_hint(0)
-        self.assertIn("不確定", hint)
-        self.assertIn("不計入一致率分母", hint)
+        self.assertIn("**Uncertain**", hint)
+        self.assertIn("leaves the agreement denominator", hint)
         self.assertFalse(store.agrees_now(0))
 
     def test_reload_picks_up_a_regenerated_disagreement_list(self) -> None:
         """Reload re-reads the 6.3.4 CSV so resolved rows disappear without a restart."""
         store = self.make_store()
-        store.save_note(0, "只有海報上的人臉")
-        store.save_note(1, "盆栽在遠處，不構成主體")
+        store.save_note(0, "the only face is on a poster")
+        store.save_note(1, "the potted plant is far away, not the subject")
         self.assertEqual(store.completed_count(), 2)
 
         write_csv(
             self.root / "tag_disagreements_50.csv",
             DISAGREEMENT_COLUMNS,
             [
-                disagreement_row("pexels-photo-1", "植物", "是", "否", "0.1234"),
-                disagreement_row("pexels-photo-2", "交通工具", "否", "是", "0.9610"),
+                disagreement_row("pexels-photo-1", "Plants", "Yes", "No", "0.1234"),
+                disagreement_row("pexels-photo-2", "Vehicles", "No", "Yes", "0.9610"),
             ],
         )
         store.reload()
 
         self.assertEqual(len(store.rows), 2)
-        self.assertEqual(store.rows[0]["tag"], "植物")
-        self.assertEqual(store.note_for(0), "盆栽在遠處，不構成主體")
+        self.assertEqual(store.rows[0]["tag"], "Plants")
+        self.assertEqual(store.note_for(0), "the potted plant is far away, not the subject")
         self.assertEqual(store.completed_count(), 1)
 
 

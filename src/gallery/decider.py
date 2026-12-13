@@ -52,66 +52,83 @@ class TagDefinition:
 TAG_DEFINITIONS = (
     TagDefinition(
         key="people",
-        label="人物",
+        label="People",
         question="Is at least one real person visible in the photo?",
         yes_criteria="A real, identifiable person is visible, even if partly occluded.",
         no_criteria=(
             "No real person is visible; a statue, drawing, screen, "
             "or printed image alone does not count."
         ),
-        boundary_example="部分被遮擋但仍可辨認的人物計入；海報上的人物不計。",
+        boundary_example=(
+            "A partly occluded but still identifiable person counts; "
+            "a person on a poster does not."
+        ),
     ),
     TagDefinition(
         key="animals",
-        label="動物",
+        label="Animals",
         question="Is a real non-human animal visible in the photo?",
         yes_criteria="At least one real, identifiable non-human animal is visible.",
         no_criteria="No real animal is visible; drawings, toys, and printed animals do not count.",
-        boundary_example="魚、鳥與昆蟲都計入；玩偶或衣服上的動物圖案不計。",
+        boundary_example=(
+            "Fish, birds, and insects all count; a toy animal or an animal "
+            "print on clothing does not."
+        ),
     ),
     TagDefinition(
         key="plants",
-        label="植物",
+        label="Plants",
         question="Is a living plant or fungus visible in the photo?",
         yes_criteria="A living plant, tree, flower, or fungus is visibly present.",
         no_criteria=(
             "No living plant or fungus is visible, or it is only an unidentifiable "
             "background blur; processed food and printed plants do not count."
         ),
-        boundary_example="盆栽或野生植物計入；餐盤上的蔬菜不單憑食物身分計入。",
+        boundary_example=(
+            "A potted or wild plant counts; vegetables on a plate do not count "
+            "merely because they are food."
+        ),
     ),
     TagDefinition(
         key="structures",
-        label="建築／構造物",
+        label="Buildings and structures",
         question="Is a human-built structure a visible subject in the photo?",
         yes_criteria="A building, bridge, monument, or other built structure is visibly shown.",
         no_criteria="No built structure is visible, or it is only a tiny background detail.",
-        boundary_example="橋樑或遺跡計入；遠處無法辨認的小型背景建物不計。",
+        boundary_example=(
+            "A bridge or ruin counts; a small, unidentifiable building in the "
+            "background does not."
+        ),
     ),
     TagDefinition(
         key="transport",
-        label="交通工具",
+        label="Vehicles",
         question="Is a real vehicle used for transportation visible in the photo?",
         yes_criteria="A real car, bicycle, ship, aircraft, or other transport vehicle is visible.",
         no_criteria=(
             "No real transport vehicle is visible; toys and vehicle illustrations do not count."
         ),
-        boundary_example="船舶與飛機計入；模型車或海報上的汽車不計。",
+        boundary_example=(
+            "Ships and aircraft count; a model car or a car on a poster does not."
+        ),
     ),
     TagDefinition(
         key="food_drink",
-        label="食物／飲品",
+        label="Food and drink",
         question="Is actual food or a drink visible in the photo?",
         yes_criteria="Edible food or a drink is visibly identifiable.",
         no_criteria=(
             "No actual food or drink is visible; sealed containers with "
             "unknown contents do not count."
         ),
-        boundary_example="看得到咖啡的杯子計入；內容物不明的密封餐盒不計。",
+        boundary_example=(
+            "A cup with visible coffee counts; a sealed meal box with unknown "
+            "contents does not."
+        ),
     ),
     TagDefinition(
         key="natural_scene",
-        label="自然景觀",
+        label="Natural scenery",
         question="Is a natural landscape or natural feature a visible subject in the photo?",
         yes_criteria=(
             "A natural landscape, landform, body of water, sky, or natural feature is shown."
@@ -119,19 +136,24 @@ TAG_DEFINITIONS = (
         no_criteria=(
             "No natural scene or feature is visible, or it is only a minor background detail."
         ),
-        boundary_example="以海岸或山脈為主體計入；窗外一小片天空不計。",
+        boundary_example=(
+            "A coastline or mountain range as the subject counts; a sliver of sky "
+            "outside a window does not."
+        ),
     ),
     TagDefinition(
         key="text_symbols",
-        label="文字／符號",
+        label="Text and symbols",
         question="Is readable text or a meaningful symbol a prominent subject in the photo?",
         yes_criteria="Readable writing, a map, flag, or meaningful symbol is prominent.",
         no_criteria="Text or symbols are absent, illegible, or only a tiny watermark.",
-        boundary_example="旗幟或可讀標示計入；角落的浮水印不計。",
+        boundary_example=(
+            "A flag or readable sign counts; a watermark in a corner does not."
+        ),
     ),
     TagDefinition(
         key="objects_equipment",
-        label="器物／設備",
+        label="Objects and equipment",
         question=(
             "Is a manufactured object, tool, machine, or piece of equipment a visible subject?"
         ),
@@ -140,19 +162,25 @@ TAG_DEFINITIONS = (
             "No such object is a subject, or it is only a tiny background detail; "
             "buildings and transport vehicles use their own tags."
         ),
-        boundary_example="樂器或實驗設備計入；建築物與交通工具不以此標籤代替。",
+        boundary_example=(
+            "A musical instrument or lab equipment counts; buildings and vehicles "
+            "use their own tags instead."
+        ),
     ),
     TagDefinition(
         key="indoors",
-        label="室內場景",
+        label="Indoor scene",
         question="Is the main scene inside a roofed or enclosed building?",
         yes_criteria="The main scene is inside a roofed or enclosed building.",
         no_criteria="The main scene is outdoors, including an open-air terrace.",
-        boundary_example="可透過窗戶看到街道的室內咖啡店仍計入；露天平台不計。",
+        boundary_example=(
+            "A cafe indoors with a street visible through the window still counts; "
+            "an open-air terrace does not."
+        ),
     ),
 )
 
-MANUAL_LABEL_VALUES = {"y": "是", "n": "否", "u": "不確定"}
+MANUAL_LABEL_VALUES = {"y": "Yes", "n": "No", "u": "Uncertain"}
 
 
 def normalize_manual_label(value: str) -> str:
