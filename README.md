@@ -63,6 +63,7 @@ cd CIS341-project2
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
 .venv\Scripts\python.exe tools/unpack_sample.py   # data/sample.zip -> data/photos/（50 張）
+.venv\Scripts\python.exe tools/unpack_videos.py   # data/videos/videos.zip -> data/videos/（8 段）
 ```
 
 ⚠️ **PowerShell 貼多行時，前一行失敗不會讓它停下。** 以沒有 Python 3.12 的機器為例：
@@ -122,7 +123,7 @@ Step 4（`4.1`）會啟動 Gradio 並印出 `http://127.0.0.1:7860`，點開即�
 | ------------------------------------- | --------: | ------------------------------------------------------------------------------------- | ---------------------------------- |
 | `extra.rar`（250 張自選相片）       |   1.06 GB | [Google Drive](https://drive.google.com/file/d/1Cb5Yal9p3W-NBbAVgZjHfGmDZObUI0Fd/view) | 解壓到 `data/extra/`             |
 | Decider 答案、人工標籤、品質覆核      |   0.97 MB | **已在 repo 內**                                                                | `data/annotations/`（無需動作）  |
-| 8 段短片（MP4）                       |     73 MB | 跑 notebook 的 6.8.0 自動下載，失敗會印出指示                                         | `data/videos/`                   |
+| 8 段短片（MP4）                       |     77 MB | `data/videos/videos.zip`（70 MB）已在 repo 內，`setup.bat` 會解壓；缺檔時 6.8.0 自動下載 | `data/videos/`                   |
 | 影片代表幀                            |   1.30 MB | **已在 repo 內**                                                                | `data/video_frames/`（無需動作） |
 | `artifacts/index_300`（300 張索引） |    0.6 MB | 重跑 notebook 6.2 自動建立                                                            | `artifacts/`                     |
 | Whisper 語音模型                      | 約 460 MB | 第一次執行 6.7 時自動下載                                                             | `artifacts/whisper/`             |
@@ -146,6 +147,7 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 
 ```powershell
 .venv\Scripts\python.exe tools/unpack_sample.py                                                   # 應印 extracted 50 files
+.venv\Scripts\python.exe tools/unpack_videos.py                                                   # 應印 extracted 8 files
 .venv\Scripts\python.exe -m pytest -q                                                             # 應印 153 passed, 5 subtests passed
 .venv\Scripts\python.exe -m pip check                                                             # 應印 No broken requirements found
 .venv\Scripts\python.exe -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"  # 應印 50
@@ -236,7 +238,7 @@ notebook 的 6.3.1 預設 `RUN_API = False`，只讀快取、不連網。
 | 第一次要下載     | CLIP 權重約 350 MB、Whisper 模型約 460 MB。之後從快取載入                                    |
 | 沒有 GPU 的機器  | 可以完整執行，只是較慢。`pyproject.toml` 只宣告 CPU 版 torch                               |
 | 語音搜尋的準確度 | `faster-whisper` 對非母語口音會有辨識錯誤，6.7 有一組刻意保留錯誤轉錄的對照                |
-| 影片片段         | MP4 不進版控（73 MB）。6.8.0 會自動補下載，抓不到時只影響 6.8.4 的時間碼驗證與 6.11 的播放器 |
+| 影片片段         | `videos.zip`（70 MB）進版控，解壓後 77 MB 的 MP4 不進版控。`setup.bat` 與 6.8.0 都會先解壓，只有 archive 缺檔才連網下載 |
 | 重複偵測門檻     | 最相似的「不同」配對達 0.9295，因此門檻無法只靠分數決定，6.10 有討論                         |
 | 分群不穩定       | 6.9 在 seed 0–5 得到 9/8/5/7/7/5 個群、silhouette 0.1045，因此相簿是展示用而非固定結果      |
 
@@ -266,6 +268,7 @@ project2/
 │   └── video.py                       PySceneDetect 抽幀與幀向量（Extra 8）
 ├── tools/
 │   ├── unpack_sample.py               data/sample.zip -> data/photos/
+│   ├── unpack_videos.py               data/videos/videos.zip -> data/videos/
 │   └── fetch_wikimedia.py             Wikimedia Commons 圖片收集（一次性）
 ├── tests/                             153 個測試（pytest）
 ├── data/
@@ -273,7 +276,8 @@ project2/
 │   ├── photos/                        解壓後的相片（不進版控，可重建）
 │   ├── extra/                         250 張自選相片（不進版控，走 Drive 分享）
 │   ├── extra/sources.csv              來源紀錄（進版控）
-│   ├── videos/                        8 段 Pexels 短片（MP4 不進版控）
+│   ├── videos/                        8 段 Pexels 短片（MP4 不進版控，可從 videos.zip 解壓）
+│   ├── videos/videos.zip              8 段短片的壓縮檔（進版控，70 MB）
 │   ├── videos/sources.csv             影片來源紀錄（進版控）
 │   ├── video_frames/                  31 張代表幀＋frames.json（進版控，1.30 MB）
 │   ├── voice/                         4 段語音對照錄音（進版控）

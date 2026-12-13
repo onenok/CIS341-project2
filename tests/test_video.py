@@ -8,18 +8,22 @@ from __future__ import annotations
 
 import tempfile
 import unittest
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
 
 import numpy as np
 
 from gallery.index import Photo
 from gallery.search import Hit, rank_mixed
 from gallery.video import (
+    CLIPS_ARCHIVE_FILE,
+    VIDEO_DIR,
     Scene,
     VideoClip,
     VideoFrame,
     detect_scenes,
-        download_clips,
+    download_clips,
+    extract_clips,
     format_timestamp,
     frame_id_for,
     frame_times,
@@ -348,6 +352,69 @@ class ClipSourcesTests(unittest.TestCase):
         self.assertEqual(len(described), len(sources), "檔名不可重複")
         for video_id in {frame.video_id for frame in load_frame_manifest()}:
             self.assertIn(f"{video_id}.mp4", described)
+
+
+class ExtractClipsTests(unittest.TestCase):
+    """The archive is what lets a clone play a clip with no network at all."""
+
+    def setUp(self):
+        """Build a throwaway folder that stands in for ``data/videos/``."""
+        self._dir = tempfile.TemporaryDirectory()
+        self.folder = Path(self._dir.name) / "videos"
+        self.folder.mkdir()
+        self.archive = self.folder / "videos.zip"
+
+    def tearDown(self):
+        """Drop the throwaway folder."""
+        self._dir.cleanup()
+
+    def write_archive(self, *names: str, nested: bool = False, junk: tuple[str, ...] = ()) -> None:
+        """Write ``videos.zip`` with one entry per name, optionally under a folder."""
+        with zipfile.ZipFile(self.archive, "w") as bundle:
+            for name in names + junk:
+                entry = f"videos/{name}" if nested else name
+                bundle.writestr(entry, b"z" * 32)
+
+    def write_sources(self, *names: str) -> None:
+        """Write a clip sheet whose rows all point at an unreachable URL."""
+        lines = ["file,url,MB"] + [f"{name},http://127.0.0.1:9/{name},0" for name in names]
+        (self.folder / "sources.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_entries_are_written_flat_and_clear_the_sheet(self):
+        """A folder level inside the archive must not reach the clip ID."""
+        self.write_sources("cat.mp4", "rain.mp4")
+        self.write_archive("cat.mp4", "rain.mp4", nested=True)
+        written, absent = extract_clips(self.archive, self.folder)
+        self.assertEqual(sorted(written), ["cat.mp4", "rain.mp4"])
+        self.assertEqual(absent, [])
+        self.assertEqual(sorted(p.name for p in self.folder.glob("*.mp4")), ["cat.mp4", "rain.mp4"])
+        self.assertEqual((self.folder / "cat.mp4").stat().st_size, 32)
+
+    def test_editor_noise_is_skipped(self):
+        """``.DS_Store``, ``Thumbs.db`` and dot entries never land in the folder."""
+        self.write_sources()
+        self.write_archive("cat.mp4", junk=(".DS_Store", "Thumbs.db", ".hidden"))
+        written, _ = extract_clips(self.archive, self.folder)
+        self.assertEqual(written, ["cat.mp4"])
+
+    def test_clips_the_archive_lacks_are_reported_for_the_download_fallback(self):
+        """An incomplete archive names the gaps instead of pretending success."""
+        self.write_sources("cat.mp4", "rain.mp4")
+        self.write_archive("cat.mp4")
+        written, absent = extract_clips(self.archive, self.folder)
+        self.assertEqual(written, ["cat.mp4"])
+        self.assertEqual([row["file"] for row in absent], ["rain.mp4"])
+
+    def test_missing_archive_raises(self):
+        """A clone without the archive must say so, not silently extract nothing."""
+        with self.assertRaises(FileNotFoundError):
+            extract_clips(self.folder / "absent.zip", self.folder)
+
+    def test_repository_archive_holds_every_described_clip(self):
+        """The committed ``videos.zip`` covers every clip ``sources.csv`` promises."""
+        with zipfile.ZipFile(VIDEO_DIR / CLIPS_ARCHIVE_FILE) as bundle:
+            stored = {PurePosixPath(info.filename).name for info in bundle.infolist()}
+        self.assertEqual({row["file"] for row in read_video_sources()}, stored)
 
 
 if __name__ == "__main__":

@@ -26,9 +26,11 @@ data/extra/*
 # Uploads made through the Add Photos tab (6.5): 300-index additions are local only.
 data/uploads/
 
-# Source clips for the video extra: 75 MB of MP4s, but the Pexels URLs are versioned
-# in sources.csv and the 31 sampled thumbnails (data/video_frames/) are committed.
+# Source clips for the video extra. The archive is versioned so a clone can play a clip
+# offline; the 77 MB of MP4s it unpacks to are not, and neither are partial downloads.
+# `data/videos/sources.csv` still records the public URL of every clip.
 data/videos/*.mp4
+data/videos/*.part
 
 # --- Generated artefacts (embeddings, model weights, redrawable figures) ---
 # Rebuild with the notebook. The Decider answers and the manual label sheet are the

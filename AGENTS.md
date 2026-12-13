@@ -111,8 +111,9 @@ CUDA 索引上沒有 `2.15.x`，所以兩邊版本號不同、必須成對更換
 py -3.12 -m venv .venv
 .venv\Scripts\python.exe -m pip install -e .
 
-# 相片
-.venv\Scripts\python.exe tools/unpack_sample.py
+# 相片與短片
+.venv\Scripts\python.exe tools/unpack_sample.py                                                   # 50 張相片
+.venv\Scripts\python.exe tools/unpack_videos.py                                                   # 8 段短片（可選，6.8 用）
 
 # 驗證
 .venv\Scripts\python.exe -c "from gallery.index import scan_gallery; print(len(scan_gallery()))"   # 應為 50
