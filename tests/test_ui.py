@@ -64,7 +64,7 @@ class FormatResultsTests(unittest.TestCase):
         items, status = format_results([(Path("a/b.jpeg"), 0.8333333)], lookup=lambda _: None)
         self.assertEqual(
             items,
-            [("a\\b.jpeg", f"b — similarity: 0.8333｜{UNRATED_LABEL}｜{NOT_LABELLED_LABEL}")],
+            [("a\\b.jpeg", f"b — similarity: 0.8333 | {UNRATED_LABEL} | {NOT_LABELLED_LABEL}")],
         )
         self.assertIn("1 result", status)
 
@@ -74,25 +74,25 @@ class FormatResultsTests(unittest.TestCase):
             return None
 
         items, _ = format_results([(Path("data/photos/nope.jpeg"), 0.5)], lookup=lookup)
-        self.assertIn(f"｜{UNRATED_LABEL}｜{NOT_LABELLED_LABEL}", items[0][1])
+        self.assertIn(f" | {UNRATED_LABEL} | {NOT_LABELLED_LABEL}", items[0][1])
 
     def test_confirmed_tags_appear_in_the_caption(self) -> None:
         """The saved tags are shown beside ordinary results, not only in their own tab."""
-        lookup = fixed_lookup({"p1": ("3：清晰", "animals、plants")})
+        lookup = fixed_lookup({"p1": ("3: clear", "animals, plants")})
         items, _ = format_results([(Path("p1.jpeg"), 0.9)], lookup=lookup)
-        self.assertTrue(items[0][1].endswith("｜3：清晰｜animals、plants"))
+        self.assertTrue(items[0][1].endswith(" | 3: clear | animals, plants"))
 
     def test_rated_photo_without_tags_says_no_tags(self) -> None:
         """Checked but tagless is a different state from never checked."""
-        lookup = fixed_lookup({"p1": ("3：清晰", NO_TAGS_LABEL)})
+        lookup = fixed_lookup({"p1": ("3: clear", NO_TAGS_LABEL)})
         items, _ = format_results([(Path("p1.jpeg"), 0.9)], lookup=lookup)
-        self.assertTrue(items[0][1].endswith(f"｜3：清晰｜{NO_TAGS_LABEL}"))
+        self.assertTrue(items[0][1].endswith(f" | 3: clear | {NO_TAGS_LABEL}"))
 
     def test_rated_photo_without_a_quality_answer_says_unrated(self) -> None:
         """A Decider answer that carried no rating still shows the tags and says Unrated."""
         lookup = fixed_lookup({"p1": (UNRATED_LABEL, "people")})
         items, _ = format_results([(Path("p1.jpeg"), 0.9)], lookup=lookup)
-        self.assertTrue(items[0][1].endswith(f"｜{UNRATED_LABEL}｜people"))
+        self.assertTrue(items[0][1].endswith(f" | {UNRATED_LABEL} | people"))
 
 
 class DescribeLabelsTests(unittest.TestCase):
@@ -110,7 +110,7 @@ class DescribeLabelsTests(unittest.TestCase):
         """When the cache is present every answer carries both halves of the caption."""
         cached = sorted(labels.photo_ids())
         if not cached:
-            self.skipTest("data/annotations/decider_results.json 不存在（fresh checkout）")
+            self.skipTest("data/annotations/decider_results.json is missing (fresh checkout)")
         for photo_id in cached[:20]:
             found = describe_labels(photo_id)
             self.assertIsNotNone(found)
@@ -211,8 +211,8 @@ class PreviewTests(unittest.TestCase):
     """Step 4 asks for a larger view; both extras ask for the saved answer in previews."""
 
     items = [
-        ("a/one.jpeg", "one — similarity: 0.9000｜3：清晰｜plants"),
-        ("a/two.jpeg", "two｜Unrated｜未標註"),
+        ("a/one.jpeg", "one — similarity: 0.9000 | 3: clear | plants"),
+        ("a/two.jpeg", "two | Unrated | Not labelled"),
     ]
 
     def test_clicking_a_thumbnail_returns_its_path_and_caption(self) -> None:
@@ -237,10 +237,10 @@ class BuildInterfaceTests(unittest.TestCase):
     """The wired interface must expose the enlarged view, not only the thumbnail wall."""
 
     def test_text_search_tab_registers_the_preview_panel(self) -> None:
-        """A gr.Image labelled 放大檢視 plus a select handler is what earns the marks."""
+        """A gr.Image labelled Enlarged view plus a select handler is what earns the marks."""
         demo = build_interface(lambda query, k: [(Path("a/one.jpeg"), 0.9)], k=3)
         labels = [getattr(block, "label", None) for block in demo.blocks.values()]
-        self.assertIn("放大檢視", labels)
+        self.assertIn("Enlarged view", labels)
         handlers = [getattr(dependency.fn, "__name__", "") for dependency in demo.fns.values()]
         self.assertIn("show_preview", handlers)
 
@@ -269,7 +269,7 @@ class ExtraTabsTests(unittest.TestCase):
 
         def upload() -> None:
             built.append("upload")
-            gr.File(label="上傳相片")
+            gr.File(label="Upload photos")
 
         demo = build_interface(
             lambda query, k: [],
@@ -279,7 +279,7 @@ class ExtraTabsTests(unittest.TestCase):
 
         self.assertEqual(built, ["browse", "upload"])
         labels = [getattr(block, "label", None) for block in demo.blocks.values()]
-        self.assertIn("上傳相片", labels)
+        self.assertIn("Upload photos", labels)
         tabs = [
             block.label
             for block in demo.blocks.values()
@@ -374,10 +374,10 @@ class MixedResultsTests(unittest.TestCase):
             lambda query, k: [], k=3, mixed_search=lambda query, k: list(self.hits)
         )
         labels = [getattr(block, "label", None) for block in with_player.blocks.values()]
-        self.assertIn("來源影片（選取影片結果後載入）", labels)
+        self.assertIn("Source clip (loads when a video result is selected)", labels)
         without_player = build_interface(lambda query, k: [], k=3)
         plain = [getattr(block, "label", None) for block in without_player.blocks.values()]
-        self.assertNotIn("來源影片（選取影片結果後載入）", plain)
+        self.assertNotIn("Source clip (loads when a video result is selected)", plain)
 
 
 if __name__ == "__main__":

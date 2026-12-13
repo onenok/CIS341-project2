@@ -36,24 +36,35 @@ LabelLookup = Callable[[str], "tuple[str, str] | None"]
 #: ``(tab label, builder)``; the builder fills a tab that already exists.
 ExtraTab = tuple[str, Callable[[], None]]
 
-EMPTY_QUERY_MESSAGE = "請輸入描述再按 Search；空白查詢會清除結果。"
-MIXED_HINT = "點選任一縮圖，這裡會顯示放大圖或匹配幀；影片結果會在下方載入來源片段。"
-VIDEO_MISSING_MESSAGE = "本機沒有這個影片檔；`data/videos/sources.csv` 有原始網址。"
-NO_ALBUMS_MESSAGE = "索引為空，尚未分群；請先執行建立索引的儲存格。"
-NO_DUPLICATES_MESSAGE = (
-    "在目前閾值下沒有偵測到近乎相同的相片。"
-    " 300 張裡相似度最高的非重複組合約 0.93，因此 0.95 這個門檻不會誤判。"
+EMPTY_QUERY_MESSAGE = "Enter a description and press Search; a blank query clears the results."
+MIXED_HINT = (
+    "Click any thumbnail to see the enlarged image or the matched frame here; "
+    "a video result also loads its source clip below."
 )
-BLANK_NAME_MESSAGE = "相簿名稱不能空白。"
-PICK_ALBUM_MESSAGE = "請從上方選一個相簿。"
+VIDEO_MISSING_MESSAGE = (
+    "This clip is not on this machine; `data/videos/sources.csv` records its original URL."
+)
+NO_ALBUMS_MESSAGE = (
+    "The index is empty, so nothing has been grouped yet; "
+    "run the cell that builds the index first."
+)
+NO_DUPLICATES_MESSAGE = (
+    "No near-identical pair was found at this threshold. "
+    "The closest non-duplicate pair among the 300 photos scores about 0.93, "
+    "so a 0.95 threshold cannot misfire."
+)
+BLANK_NAME_MESSAGE = "The album name cannot be blank."
+PICK_ALBUM_MESSAGE = "Pick an album above."
 #: Shown in a caption when the Decider cache holds no answer for that photo.
 UNRATED_LABEL = "Unrated"
 #: Shown when the Decider looked at the photo and confirmed no tag above the threshold.
-NO_TAGS_LABEL = "無標籤"
+NO_TAGS_LABEL = "No tags"
 #: Shown when the photo was never sent to the Decider at all.
-NOT_LABELLED_LABEL = "未標註"
+NOT_LABELLED_LABEL = "Not labelled"
 #: Shown in the enlarged view before any thumbnail is clicked.
-PREVIEW_HINT = "點選任一縮圖，這裡會顯示放大圖與該張的評級、標籤。"
+PREVIEW_HINT = (
+    "Click any thumbnail to see the enlarged image with its rating and tags here."
+)
 
 
 def serve_paths() -> list[str]:
@@ -98,7 +109,7 @@ def describe_labels(photo_id: str) -> tuple[str, str] | None:
         return None
     rating = labels.quality_label(photo_id) or UNRATED_LABEL
     confirmed = sorted(labels.tags(photo_id))
-    return rating, "、".join(confirmed) if confirmed else NO_TAGS_LABEL
+    return rating, ", ".join(confirmed) if confirmed else NO_TAGS_LABEL
 
 
 def format_results(
@@ -122,7 +133,7 @@ def format_results(
     for path, score in results:
         found = lookup(path.stem)
         rating, tag_summary = found if found else (UNRATED_LABEL, NOT_LABELLED_LABEL)
-        caption = f"{path.stem} — similarity: {score:.4f}｜{rating}｜{tag_summary}"
+        caption = f"{path.stem} — similarity: {score:.4f} | {rating} | {tag_summary}"
         items.append((str(path), caption))
     status = f"Showing {len(items)} result(s)." if items else EMPTY_QUERY_MESSAGE
     return items, status
@@ -167,13 +178,14 @@ def format_mixed(
             photos += 1
             found = lookup(hit.photo.photo_id)
             rating, tag_summary = found if found else (UNRATED_LABEL, NOT_LABELLED_LABEL)
-            caption = f"{hit.photo.photo_id} — similarity: {hit.score:.4f}｜{rating}｜{tag_summary}"
+            score = f"{hit.score:.4f}"
+            caption = f"{hit.photo.photo_id} — similarity: {score} | {rating} | {tag_summary}"
             items.append((str(hit.photo.path), caption))
         elif hit.frame is not None:
             frames += 1
             caption = (
                 f"{hit.frame.video_id} @ {hit.frame.timestamp} — similarity: {hit.score:.4f}"
-                f"｜frame {hit.frame.frame_id}"
+                f" | frame {hit.frame.frame_id}"
             )
             items.append((str(hit.frame.thumbnail), caption))
     if not items:
@@ -198,7 +210,7 @@ def preview_of_hit(
     hit = hits[index]
     if hit.kind == "photo" and hit.photo is not None:
         found = describe_labels(hit.photo.photo_id)
-        suffix = f"｜{found[0]}｜{found[1]}" if found else ""
+        suffix = f" | {found[0]} | {found[1]}" if found else ""
         caption = f"{hit.photo.photo_id} — similarity: {hit.score:.4f}{suffix}"
         return str(hit.photo.path), caption, None
     frame = hit.frame
@@ -206,10 +218,10 @@ def preview_of_hit(
         return None, MIXED_HINT, None
     clip = Path(frame.video_path)
     caption = (
-        f"匹配幀：`{frame.frame_id}`\n\n"
-        f"- 來源片段：**{frame.video_id}.mp4**\n"
-        f"- 時間：**{frame.timestamp}**\n"
-        f"- similarity：{hit.score:.4f}"
+        f"Matched frame: `{frame.frame_id}`\n\n"
+        f"- Source clip: **{frame.video_id}.mp4**\n"
+        f"- Time: **{frame.timestamp}**\n"
+        f"- Similarity: {hit.score:.4f}"
     )
     if not clip.exists():
         return str(frame.thumbnail), f"{caption}\n\n{VIDEO_MISSING_MESSAGE}", None
@@ -237,11 +249,11 @@ def format_album_members(album: Album) -> tuple[list[tuple[str, str]], str]:
     items = []
     for photo in album.members:
         found = describe_labels(photo.photo_id)
-        suffix = f"｜{found[0]}｜{found[1]}" if found else ""
+        suffix = f" | {found[0]} | {found[1]}" if found else ""
         items.append((str(photo.path), f"{photo.photo_id}{suffix}"))
     status = (
-        f"**{album.name}** 共 {len(album)} 張，"
-        f"代表縮圖是離群心最近的成員（{album.cover.photo_id}）。"
+        f"**{album.name}** holds {len(album)} photo(s); "
+        f"the cover is the member nearest the group centre ({album.cover.photo_id})."
     )
     return items, status
 
@@ -250,7 +262,7 @@ def album_summary(albums: Sequence[Album]) -> str:
     """Return a Markdown table listing every album, its size and its cover."""
     if not albums:
         return NO_ALBUMS_MESSAGE
-    lines = ["| 相簿 | 張數 | 代表縮圖 |", "| --- | --- | --- |"]
+    lines = ["| Album | Photos | Cover |", "| --- | --- | --- |"]
     lines += [f"| {album.name} | {len(album)} | {album.cover.photo_id} |" for album in albums]
     return "\n".join(lines)
 
@@ -280,20 +292,20 @@ def duplicate_report(
     against before the grouping makes sense.
     """
     header = (
-        f"閾值：cosine similarity ≥ **{threshold:.2f}**。"
-        " 兩張相片在同一組代表相似度達到或超過這個門檻；"
-        " 同一組只列一次，不會因為三張互為副本就重複三次。"
+        f"Threshold: cosine similarity >= **{threshold:.2f}**. "
+        "Two photos in one group scored at or above it; "
+        "each group is listed once, so three copies do not appear three times."
     )
     if not duplicates:
         return f"{header}\n\n{NO_DUPLICATES_MESSAGE}"
     lines = [
         header,
         "",
-        "| 組 | 相片 | 相似度 | 建議保留 | 理由 |",
+        "| Group | Photos | Similarity | Keep | Reason |",
         "| --- | --- | --- | --- | --- |",
     ]
     for number, group in enumerate(duplicates, start=1):
-        members = "、".join(photo.photo_id for photo in group.members)
+        members = ", ".join(photo.photo_id for photo in group.members)
         keep, reason = group.keep()
         lines.append(
             f"| #{number} | {members} | {group.score:.4f} | {keep.photo_id} | {reason} |"
@@ -380,19 +392,19 @@ def build_interface(
         Gradio event only shows "processing" and gives no hint which call is busy;
         the progress bar names the stage that is running.
         """
-        progress(0.05, desc="讀取錄音")
-        started = voice.log_step(f"Voice Search：收到 {audio_path!r}")
-        progress(0.2, desc="Whisper 轉錄中（第一次要先載入模型）")
+        progress(0.05, desc="Reading the recording")
+        started = voice.log_step(f"Voice Search: received {audio_path!r}")
+        progress(0.2, desc="Whisper transcribing (the first run loads the model)")
         transcript = voice.transcribe(audio_path)
         if not transcript.usable:
-            voice.log_step("沒有可用的轉錄文字，結束", started)
-            progress(1.0, desc="沒有辨識到可用的詞")
+            voice.log_step("No usable transcript, stopping", started)
+            progress(1.0, desc="No usable word recognised")
             return "", [], voice.NO_SPEECH_MESSAGE
-        progress(0.75, desc=f"搜尋「{transcript.text}」")
-        voice.log_step(f"開始搜尋 {transcript.text!r}（k={k}）", started)
+        progress(0.75, desc=f"Searching for {transcript.text!r}")
+        voice.log_step(f"Starting search for {transcript.text!r} (k={k})", started)
         items, status = format_results(search(transcript.text, k))
-        voice.log_step(f"搜尋與繪製完成，{len(items)} 個結果", started)
-        progress(1.0, desc="完成")
+        voice.log_step(f"Search and render finished, {len(items)} result(s)", started)
+        progress(1.0, desc="Done")
         return transcript.text, items, status
 
     def show_album(state: list[Album], album_id: str | None) -> tuple[list[tuple[str, str]], str]:
@@ -426,7 +438,7 @@ def build_interface(
                 # beside it so the thumbnail wall keeps the full width.
                 with gr.Row():
                     preview_image = gr.Image(
-                        label="放大檢視",
+                        label="Enlarged view",
                         type="filepath",
                         height=380,
                         interactive=False,
@@ -440,7 +452,7 @@ def build_interface(
                 player = None
                 if mixed_search is not None:
                     player = gr.Video(
-                        label="來源影片（選取影片結果後載入）",
+                        label="Source clip (loads when a video result is selected)",
                         height=260,
                         interactive=False,
                     )
@@ -477,29 +489,30 @@ def build_interface(
         if voice_search:
             with gr.Tab("Voice Search"):
                 gr.Markdown(
-                    "錄一段英文查詢，按 **Search** 後由 Whisper 轉成文字，"
-                    "再交給與 Text Search 相同的搜尋。"
-                    "轉錄結果會顯示在下方文字框，聽錯時可以直接改字再按一次 Search。"
+                    "Record an English query and press **Search**; Whisper turns it into "
+                    "text that feeds the same search as Text Search. The transcript appears "
+                    "in the box below, so a misheard word can be corrected and searched again."
                 )
                 with gr.Row():
                     microphone = gr.Audio(
                         sources=["microphone", "upload"],
                         type="filepath",
-                        label="錄音（也可上傳音檔，用右上角的下載圖示保存）",
+                        label="Recording (upload a file too; use the top-right download icon)",
                         show_download_button=True,
                     )
                     with gr.Column():
                         heard_box = gr.Textbox(
-                            label="聽到的內容",
+                            label="Heard as",
                             interactive=True,
-                            placeholder="按 Search 後會填入 Whisper 的轉錄結果",
+                            placeholder="Filled with the Whisper transcript after you press Search",
                         )
                         voice_button = gr.Button("Search", variant="primary")
 
                 voice_gallery = gr.Gallery(height=600, columns=k)
                 voice_status = gr.Markdown()
 
-                # 同一個框既顯示轉錄、也接受手改：改完按 Text Search 的 Search 即可比對。
+                # One box shows the transcript and accepts edits: fix it, then press
+                # Search in Text Search to compare.
                 voice_button.click(
                     run_voice,
                     microphone,
@@ -512,18 +525,18 @@ def build_interface(
                 gr.Markdown(album_summary(albums))
                 covers = gr.Gallery(
                     value=format_album_covers(albums),
-                    label="相簿（代表縮圖）",
+                    label="Albums (covers)",
                     height=260,
                     columns=5,
                 )
                 with gr.Row():
                     album_picker = gr.Dropdown(
-                        choices=album_choices(albums), label="選擇相簿", value=None, scale=3
+                        choices=album_choices(albums), label="Pick an album", value=None, scale=3
                     )
-                    name_box = gr.Textbox(label="新名稱", placeholder="例如 Seaside", scale=3)
-                    rename_button = gr.Button("改名", variant="primary", scale=1)
+                    name_box = gr.Textbox(label="New name", placeholder="e.g. Seaside", scale=3)
+                    rename_button = gr.Button("Rename", variant="primary", scale=1)
 
-                members = gr.Gallery(label="相簿成員", height=420, columns=6)
+                members = gr.Gallery(label="Album members", height=420, columns=6)
                 album_status = gr.Markdown(PICK_ALBUM_MESSAGE)
 
                 album_picker.change(
@@ -540,7 +553,7 @@ def build_interface(
                 gr.Markdown(duplicate_report(duplicates, threshold))
                 gr.Gallery(
                     value=format_duplicate_pairs(duplicates),
-                    label="每組最相似的一對（並排比較）",
+                    label="Strongest pair of each group (side by side)",
                     height=420,
                     columns=2,
                     allow_preview=False,
