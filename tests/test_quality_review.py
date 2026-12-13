@@ -126,7 +126,7 @@ class DescribeTests(StoreTestCase):
 
         def test_photo_without_an_assessment_is_unrated(self):
             """An unknown id reads as unrated rather than raising."""
-            self.assertEqual(rating_text("no-such-photo"), "未評級")
+            self.assertEqual(rating_text("no-such-photo"), "Unrated")
 
 
 if __name__ == "__main__":

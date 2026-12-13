@@ -25,10 +25,10 @@ REPLACE_BACKOFF_SECONDS = 0.05
 
 
 def rating_text(photo_id: str) -> str:
-    """Return the stored rating as one line, for example ``2：部分細節流失``."""
+    """Return the stored rating as one line, for example ``2: some detail lost``."""
     score = labels.quality(photo_id)
     if score is None:
-        return "未評級"
+            return "Unrated"
     found = labels.quality_label(photo_id)
     if not found:
         return str(score)
@@ -107,7 +107,7 @@ class QualityStore:
         return str(self._by_id[self.photos[index].photo_id].path)
 
     def rating_for(self, index: int) -> str:
-        """Return the stored rating, for example ``2：部分細節流失``."""
+        """Return the stored rating, for example ``2: some detail lost``."""
         return rating_text(self.photos[index].photo_id)
 
     def tags_for(self, index: int) -> str:
@@ -127,7 +127,7 @@ class QualityStore:
             f"- 我的判斷：**{self.verdict_for(index)}**",
         ]
         if score is None:
-            lines.append("- 這張沒有評級，只會出現在「未評級」的情況。")
+            lines.append("- 這張沒有評級，只會出現在「Unrated」的情況。")
         return "\n".join(lines)
 
     def save_verdict(self, index: int, verdict: str | None) -> None:
