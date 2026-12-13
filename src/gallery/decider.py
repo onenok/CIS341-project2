@@ -169,19 +169,19 @@ def normalize_manual_label(value: str) -> str:
 QUALITY_OPTIONS = {
     "clear_3": {
         "score": 3,
-        "label": "3：清晰",
+        "label": "3: clear",
         "description": "The main subject is sharp and well lit enough to see its details.",
     },
     "some_detail_lost_2": {
         "score": 2,
-        "label": "2：部分細節流失",
+        "label": "2: some detail lost",
         "description": (
             "The subject is easy to recognise, but blur or dim light hides some details."
         ),
     },
     "hard_to_make_out_1": {
         "score": 1,
-        "label": "1：難以辨認",
+        "label": "1: hard to make out",
         "description": "Blur or darkness makes the main subject hard to recognise.",
     },
 }
